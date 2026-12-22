@@ -1097,7 +1097,7 @@ Refresh the current offers and vouchers of all joined advertisers. The first cal
 
 **Side effects**
 
-- external Awin API read, with about 3.5 seconds of waiting per additional 100 offers;
+- external Awin API read; from 1000 offers on it waits about 3.5 seconds per additional 100 offers and may exceed the 30 second limit of the host. The automatic refresh then loads them;
 - replaces the stored offers in `offers.v1`;
 - creates/updates one Runtime scheduler job `offers:sync`, which `setup.disconnect.v1` removes;
 - writes a safe audit event.
