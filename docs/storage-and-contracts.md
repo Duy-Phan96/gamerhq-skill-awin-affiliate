@@ -30,6 +30,12 @@ Bounded recent campaign outcomes.
 
 Maximum retained entries: 100.
 
+### `offers.v1`
+
+Index of the stored Awin offers: publisher, active slot, number of chunks, last successful refresh and last safe error.
+
+The offers themselves are stored under `offers.v1:<slot>:<number>`, because the host accepts at most 64 KiB per key. A refresh fills the inactive slot (`a` or `b`) and then switches the index, so a failed refresh keeps the previous offers. Offers of another publisher are ignored.
+
 ## Secret key
 
 ### `awin-access-token.v1`
@@ -48,6 +54,13 @@ Job keys:
 
 ```text
 campaign:<campaign-id>
+```
+
+Offer refresh:
+
+```text
+handler: awin-affiliate.offers.sync.v1
+job key: offers:sync
 ```
 
 The Skill does not run a private scheduler loop.
@@ -92,6 +105,12 @@ The Skill does not run a private scheduler loop.
 - `awin-affiliate.campaigns.run-now.v1`
 - `awin-affiliate.campaigns.preview-next.v1`
 - `awin-affiliate.campaigns.history.v1`
+
+### Offers
+
+- `awin-affiliate.offers.sync.v1`
+- `awin-affiliate.offers.list.v1`
+- `awin-affiliate.offers.preview.v1`
 
 ### Diagnostics
 

@@ -54,7 +54,7 @@ Awin documents a general API throttling limit of 20 calls per minute per user. I
 
 ## Offers API
 
-Status: the client is implemented for 0.10.0. No Management API or scheduled job uses it yet.
+Status: implemented for 0.10.0. The offers Management APIs and a refresh every 6 hours use it. Nothing is posted automatically yet.
 
 ```text
 POST https://api.awin.com/publisher/{publisherId}/promotions

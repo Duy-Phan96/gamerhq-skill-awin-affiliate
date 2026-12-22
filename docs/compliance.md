@@ -18,6 +18,16 @@ Mit Nutzung des Links unterstützt ihr den Server.
 
 The supporting sentence does not replace the disclosure.
 
+## Offer posts
+
+Offer posts are in English and use a disclosure that German and English readers understand:
+
+```text
+Werbung / Ad · Affiliate link
+```
+
+They show only the text, code, dates and regions that Awin supplies. Partner texts are not translated.
+
 ## Posting behavior
 
 The Skill renders:

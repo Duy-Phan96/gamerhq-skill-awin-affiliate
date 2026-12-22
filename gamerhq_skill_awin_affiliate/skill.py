@@ -38,6 +38,16 @@ from .creative_library import (
 from .diagnostics import build_diagnostics
 from .imports import AwinHtmlCreativeSource, AwinSavedPageCreativeSource
 from .models import Creative
+from .offer_library import (
+    MAX_OFFER_LIST_SIZE,
+    OFFER_SYNC_HANDLER_ID,
+    OFFER_SYNC_INTERVAL_SECONDS,
+    OFFER_SYNC_JOB_KEY,
+    OfferLibrary,
+    offer_page,
+)
+from .offer_posting import render_offer
+from .offers import OfferType
 from .posting import (
     POST_STATE_KEY,
     read_last_creative_id,
@@ -77,6 +87,9 @@ CAMPAIGN_UPDATE_API = "awin-affiliate.campaigns.update.v1"
 CAMPAIGN_PREVIEW_NEXT_API = "awin-affiliate.campaigns.preview-next.v1"
 CAMPAIGN_HISTORY_API = "awin-affiliate.campaigns.history.v1"
 DIAGNOSTICS_API = "awin-affiliate.diagnostics.v1"
+OFFERS_SYNC_API = "awin-affiliate.offers.sync.v1"
+OFFERS_LIST_API = "awin-affiliate.offers.list.v1"
+OFFERS_PREVIEW_API = "awin-affiliate.offers.preview.v1"
 
 
 class AwinAffiliateSkill:
@@ -125,6 +138,9 @@ class AwinAffiliateSkill:
                 ManagementApiContract(CAMPAIGN_PREVIEW_NEXT_API, "Preview the next eligible Creative for a campaign without mutating rotation state."),
                 ManagementApiContract(CAMPAIGN_HISTORY_API, "Read bounded recent delivery history for one Awin campaign."),
                 ManagementApiContract(DIAGNOSTICS_API, "Read safe aggregate Awin Skill diagnostics without exposing credentials."),
+                ManagementApiContract(OFFERS_SYNC_API, "Refresh current offers of joined Awin advertisers and keep them refreshed."),
+                ManagementApiContract(OFFERS_LIST_API, "List and filter current Awin offers."),
+                ManagementApiContract(OFFERS_PREVIEW_API, "Preview the Discord post for one current Awin offer without sending it."),
             )
         ),
     )
@@ -134,12 +150,16 @@ class AwinAffiliateSkill:
         self._saved_page_source = AwinSavedPageCreativeSource()
         self._creative_locks: dict[int, asyncio.Lock] = {}
         self._campaign_locks: dict[tuple[int, str], asyncio.Lock] = {}
+        self._offer_sync_locks: dict[int, asyncio.Lock] = {}
 
     def _creative_lock(self, guild_id: int) -> asyncio.Lock:
         return self._creative_locks.setdefault(guild_id, asyncio.Lock())
 
     def _campaign_lock(self, guild_id: int, campaign_id: str) -> asyncio.Lock:
         return self._campaign_locks.setdefault((guild_id, campaign_id), asyncio.Lock())
+
+    def _offer_sync_lock(self, guild_id: int) -> asyncio.Lock:
+        return self._offer_sync_locks.setdefault(guild_id, asyncio.Lock())
 
     async def register(self, ctx) -> None:
         ctx.management.expose(LIST_CREATIVES_API, self._manage_list_creatives)
@@ -168,7 +188,11 @@ class AwinAffiliateSkill:
         ctx.management.expose(CAMPAIGN_PREVIEW_NEXT_API, self._manage_campaign_preview_next)
         ctx.management.expose(CAMPAIGN_HISTORY_API, self._manage_campaign_history)
         ctx.management.expose(DIAGNOSTICS_API, self._manage_diagnostics)
+        ctx.management.expose(OFFERS_SYNC_API, self._manage_offers_sync)
+        ctx.management.expose(OFFERS_LIST_API, self._manage_offers_list)
+        ctx.management.expose(OFFERS_PREVIEW_API, self._manage_offers_preview)
         ctx.scheduler.register_handler(CAMPAIGN_HANDLER_ID, self._execute_campaign)
+        ctx.scheduler.register_handler(OFFER_SYNC_HANDLER_ID, self._execute_offer_sync)
 
     async def enable(self, ctx) -> None:
         await ctx.audit.write(action="enabled")
@@ -453,6 +477,7 @@ class AwinAffiliateSkill:
 
     async def _manage_setup_disconnect(self, ctx, payload: Mapping[str, Any]) -> Mapping[str, Any]:
         await AwinSetupService(ctx).disconnect()
+        await ctx.scheduler.remove_job(key=OFFER_SYNC_JOB_KEY)
         return {"disconnected": True}
 
     async def _manage_advertisers_list(self, ctx, payload: Mapping[str, Any]) -> Mapping[str, Any]:
@@ -889,6 +914,66 @@ class AwinAffiliateSkill:
             limit=limit,
         )
         return {"campaignId": campaign_id, "history": rows}
+
+    async def _sync_offers(self, ctx) -> dict[str, Any]:
+        async with self._offer_sync_lock(ctx.guild_id):
+            result = await OfferLibrary(ctx).sync()
+        await ctx.audit.write(action="awin.offers-synced", metadata=result)
+        return result
+
+    async def _execute_offer_sync(self, ctx, job) -> None:
+        setup = await AwinSetupService(ctx).status()
+        if setup["connected"] and setup["publisherSelected"]:
+            await self._sync_offers(ctx)
+
+    async def _manage_offers_sync(self, ctx, payload: Mapping[str, Any]) -> Mapping[str, Any]:
+        setup = await AwinSetupService(ctx).status()
+        if setup["connected"] and setup["publisherSelected"]:
+            # Created first: if a very long listing exceeds the time limit of the host for
+            # management calls, the scheduled refresh still loads it.
+            await self._keep_offers_refreshed(ctx)
+        return {"sync": await self._sync_offers(ctx)}
+
+    async def _keep_offers_refreshed(self, ctx) -> None:
+        await ctx.scheduler.upsert_job(
+            key=OFFER_SYNC_JOB_KEY,
+            handler_id=OFFER_SYNC_HANDLER_ID,
+            schedule={"type": "interval", "seconds": OFFER_SYNC_INTERVAL_SECONDS},
+            payload={},
+        )
+
+    async def _manage_offers_list(self, ctx, payload: Mapping[str, Any]) -> Mapping[str, Any]:
+        raw_type = str(payload.get("type") or "").strip().lower()
+        if raw_type and raw_type not in set(OfferType):
+            raise ValueError("type must be promotion or voucher.")
+        try:
+            offset = int(payload.get("offset", 0))
+            limit = int(payload.get("limit", MAX_OFFER_LIST_SIZE))
+        except (TypeError, ValueError) as exc:
+            raise ValueError("offset and limit must be integers.") from exc
+        now = int(time.time())
+        library = OfferLibrary(ctx)
+        page = offer_page(
+            await library.load(),
+            now=now,
+            advertiser_id=str(payload.get("advertiserId") or "").strip() or None,
+            offer_type=OfferType(raw_type) if raw_type else None,
+            region_code=str(payload.get("regionCode") or "").strip().upper() or None,
+            offset=offset,
+            limit=limit,
+        )
+        return {"offers": page, "status": await library.status(now=now)}
+
+    async def _manage_offers_preview(self, ctx, payload: Mapping[str, Any]) -> Mapping[str, Any]:
+        offer_id = str(payload.get("offerId") or "").strip()
+        if not offer_id:
+            raise ValueError("offerId is required.")
+        now = int(time.time())
+        offers = await OfferLibrary(ctx).load()
+        offer = next((item for item in offers if item.id == offer_id and item.is_live(now)), None)
+        if offer is None:
+            raise ValueError("The offer was not found or is no longer valid.")
+        return {"offer": offer.to_dict(), "preview": render_offer(offer)}
 
     async def _manage_diagnostics(self, ctx, payload: Mapping[str, Any]) -> Mapping[str, Any]:
         setup = await AwinSetupService(ctx).status()
