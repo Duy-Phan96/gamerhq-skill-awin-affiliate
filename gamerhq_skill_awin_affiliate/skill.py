@@ -28,6 +28,8 @@ from .campaigns import (
     choose_campaign_creative,
     validate_campaign,
 )
+from .categories import PartnerGroup
+from .category_management import CATEGORY_CONTRACTS, CategoryManagement
 from .creative_library import (
     MAX_BULK_IDS,
     list_page as creative_list_page,
@@ -92,7 +94,7 @@ OFFERS_LIST_API = "awin-affiliate.offers.list.v1"
 OFFERS_PREVIEW_API = "awin-affiliate.offers.preview.v1"
 
 
-class AwinAffiliateSkill:
+class AwinAffiliateSkill(CategoryManagement):
     manifest = SkillManifest(
         id=SKILL_ID,
         name="Awin Affiliate",
@@ -141,11 +143,13 @@ class AwinAffiliateSkill:
                 ManagementApiContract(OFFERS_SYNC_API, "Refresh current offers of joined Awin advertisers and keep them refreshed."),
                 ManagementApiContract(OFFERS_LIST_API, "List and filter current Awin offers."),
                 ManagementApiContract(OFFERS_PREVIEW_API, "Preview the Discord post for one current Awin offer without sending it."),
+                *CATEGORY_CONTRACTS,
             )
         ),
     )
 
     def __init__(self) -> None:
+        super().__init__()
         self._manual_source = AwinHtmlCreativeSource()
         self._saved_page_source = AwinSavedPageCreativeSource()
         self._creative_locks: dict[int, asyncio.Lock] = {}
@@ -191,6 +195,7 @@ class AwinAffiliateSkill:
         ctx.management.expose(OFFERS_SYNC_API, self._manage_offers_sync)
         ctx.management.expose(OFFERS_LIST_API, self._manage_offers_list)
         ctx.management.expose(OFFERS_PREVIEW_API, self._manage_offers_preview)
+        self._register_categories(ctx)
         ctx.scheduler.register_handler(CAMPAIGN_HANDLER_ID, self._execute_campaign)
         ctx.scheduler.register_handler(OFFER_SYNC_HANDLER_ID, self._execute_offer_sync)
 
@@ -488,7 +493,15 @@ class AwinAffiliateSkill:
         if relationship not in allowed:
             raise ValueError("Unsupported Awin relationship filter.")
         programmes = await AwinSetupService(ctx).programmes(relationship=relationship)
-        return {"advertisers": [programme.to_dict() for programme in programmes]}
+        return {
+            "advertisers": [
+                {
+                    **programme.to_dict(),
+                    "suggestedGroup": PartnerGroup.suggest(programme.country_code),
+                }
+                for programme in programmes
+            ]
+        }
 
     async def _post_selection(self, ctx, payload: Mapping[str, Any]):
         mode = str(payload.get("selectionMode", "specific")).strip().lower()

@@ -36,6 +36,10 @@ Index of the stored Awin offers: publisher, active slot, number of chunks, last 
 
 The offers themselves are stored under `offers.v1:<slot>:<number>`, because the host accepts at most 64 KiB per key. A refresh fills the inactive slot (`a` or `b`) and then switches the index, so a failed refresh keeps the previous offers. Offers of another publisher are ignored.
 
+### `categories.v1`
+
+Ids of the offer categories. Each category is stored under `categories.v1:<category-id>`.
+
 ## Secret key
 
 ### `awin-access-token.v1`
@@ -111,6 +115,15 @@ The Skill does not run a private scheduler loop.
 - `awin-affiliate.offers.sync.v1`
 - `awin-affiliate.offers.list.v1`
 - `awin-affiliate.offers.preview.v1`
+
+### Offer categories
+
+- `awin-affiliate.categories.list.v1`
+- `awin-affiliate.categories.get.v1`
+- `awin-affiliate.categories.save.v1`
+- `awin-affiliate.categories.delete.v1`
+- `awin-affiliate.categories.export.v1`
+- `awin-affiliate.categories.import.v1`
 
 ### Diagnostics
 

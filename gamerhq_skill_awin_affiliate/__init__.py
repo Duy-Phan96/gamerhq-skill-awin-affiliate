@@ -2,6 +2,15 @@ from dataclasses import replace as _replace
 
 from ._version import __version__
 from .awin_api import AwinAccount, AwinApiError, AwinClient, AwinOfferResult, AwinProgramme
+from .categories import Category, CategoryPartner, PartnerGroup
+from .category_management import (
+    CATEGORIES_DELETE_API,
+    CATEGORIES_EXPORT_API,
+    CATEGORIES_GET_API,
+    CATEGORIES_IMPORT_API,
+    CATEGORIES_LIST_API,
+    CATEGORIES_SAVE_API,
+)
 from .creative_sources import CreativeSnapshot, CreativeSource, CreativeSourceAuthority
 from .hardened_skill import AwinAffiliateSkill as _HardenedAwinAffiliateSkill
 from .imports import AwinHtmlCreativeSource, AwinSavedPageCreativeSource, CreativeImportError
@@ -64,6 +73,15 @@ def create_skill():
 
 
 __all__ = [
+    "CATEGORIES_DELETE_API",
+    "CATEGORIES_EXPORT_API",
+    "CATEGORIES_GET_API",
+    "CATEGORIES_IMPORT_API",
+    "CATEGORIES_LIST_API",
+    "CATEGORIES_SAVE_API",
+    "Category",
+    "CategoryPartner",
+    "PartnerGroup",
     "ADVERTISERS_LIST_API",
     "CAMPAIGN_CREATE_API",
     "CAMPAIGN_GET_API",

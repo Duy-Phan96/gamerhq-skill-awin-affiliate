@@ -261,13 +261,14 @@ List Awin programmes/advertisers for the selected publisher.
       "description": "Example programme",
       "countryCode": "DE",
       "currencyCode": "EUR",
-      "clickThroughUrl": "https://example.invalid"
+      "clickThroughUrl": "https://example.invalid",
+      "suggestedGroup": "german"
     }
   ]
 }
 ```
 
-Nullable provider fields may be `null`.
+Nullable provider fields may be `null`. `suggestedGroup` proposes the partner group for an offer category: `german` for the primary region `DE`, `international` for every other region and `null` without a region.
 
 **Validation:** connected token and selected publisher are required; unsupported relationship values are rejected.
 
@@ -1210,6 +1211,139 @@ The actual `offer` object uses the complete shape documented by `offers.list.v1`
 
 **Side effects:** none.
 
+# Offer categories
+
+A category names the partners whose offers belong together and how they are posted. Up to 20 categories with up to 100 partners each are supported; a partner may be in several categories.
+
+**Category object**
+
+| Field | Type | Default / constraint |
+|---|---|---|
+| `id` | string | 1-32 lowercase letters, digits or hyphens; cannot be changed later |
+| `name` | string | required, 1-80 characters |
+| `partners` | array | `[]`; each entry has `advertiserId`, optional `name` and `group` (`international` by default, or `german`) |
+| `groups` | array | `["international"]`; only partners of these groups are used |
+| `regionCodes` | array | `[]` means every region; otherwise two-letter country codes |
+| `vouchersOnly` | boolean | `false` |
+| `intervalSeconds` | integer | `14400`, range `900..604800` |
+| `maxPostsPerDay` | integer | `3`, range `1..24` |
+| `channelId` | integer or null | `null` |
+| `enabled` | boolean | read-only here; new and imported categories are paused |
+
+## `awin-affiliate.categories.list.v1`
+
+List all offer categories.
+
+**Request:** `{}`
+
+**Response:** `{"categories": [<category>, ...]}`
+
+**Side effects:** none.
+
+---
+
+## `awin-affiliate.categories.get.v1`
+
+Read one offer category.
+
+**Request:** `{"categoryId": "gaming"}`
+
+**Response:** `{"category": <category>}`
+
+**Side effects:** none.
+
+---
+
+## `awin-affiliate.categories.save.v1`
+
+Create a paused offer category or edit an existing one. Fields that are left out keep their value.
+
+**Request**
+
+```json
+{
+  "categoryId": "gaming",
+  "name": "Gaming",
+  "channelId": 123456789012345678,
+  "partners": [
+    {"advertiserId": "129591", "name": "Example Advertiser", "group": "international"}
+  ],
+  "vouchersOnly": false,
+  "intervalSeconds": 14400,
+  "maxPostsPerDay": 3
+}
+```
+
+**Response:** `{"category": <category>, "created": true}`
+
+**Validation:** unknown fields, duplicate partners and values outside the documented ranges are rejected. A channel must be a text channel or thread that the Skill can use.
+
+**Concurrency:** category changes run one at a time per guild.
+
+**Side effects:** stores the category and writes an audit event.
+
+---
+
+## `awin-affiliate.categories.delete.v1`
+
+Delete an offer category.
+
+**Request:** `{"categoryId": "gaming"}`
+
+**Response:** `{"deleted": true, "categoryId": "gaming"}`
+
+**Side effects:** removes the category and writes an audit event.
+
+---
+
+## `awin-affiliate.categories.export.v1`
+
+Export one offer category as a versioned JSON file.
+
+**Request:** `{"categoryId": "gaming"}`
+
+**Response**
+
+```json
+{
+  "fileName": "gaming.json",
+  "file": {
+    "format": "awin-affiliate-category",
+    "version": 1,
+    "id": "gaming",
+    "name": "Gaming",
+    "partners": [
+      {"advertiserId": "129591", "name": "Example Advertiser", "group": "international"}
+    ],
+    "groups": ["international"],
+    "regionCodes": [],
+    "vouchersOnly": false,
+    "intervalSeconds": 14400,
+    "maxPostsPerDay": 3
+  }
+}
+```
+
+The file contains no channel, no active state, no token and no publisher.
+
+**Side effects:** none.
+
+---
+
+## `awin-affiliate.categories.import.v1`
+
+Import one offer category file as a paused category. A category with the same `id` is replaced, keeps its channel and is paused.
+
+**Request:** `{"file": <file object from the export>}`
+
+**Response:** `{"imported": true, "category": <category>, "created": false}`
+
+An invalid file stores nothing and returns a safe text for the person who edited it, for example `{"imported": false, "error": "Partner 10 is listed twice."}`.
+
+**Validation:** the whole file is checked before anything is stored. Another format or version, unknown fields and invalid values are rejected. Settings that are left out get their default.
+
+**Side effects:** stores the category and writes an audit event.
+
 # Diagnostics and discovery
 
 ## `awin-affiliate.diagnostics.v1`
@@ -1341,6 +1475,7 @@ These identities are part of the proposed 1.0 compatibility baseline but are not
 | Campaign storage | `campaigns.v1` |
 | History storage | `campaign-history.v1` |
 | Offer storage | `offers.v1`, with content under `offers.v1:<slot>:<number>` |
+| Category storage | `categories.v1`, with one key `categories.v1:<category-id>` each |
 | Secret key | `awin-access-token.v1` |
 | Scheduler handler | `awin-affiliate.campaign.execute.v1` |
 | Scheduler job key | `campaign:<campaign-id>` |

@@ -9,6 +9,7 @@ The project follows semantic versioning while pre-1.0 contracts are still being 
 ### Added
 
 - Added an Awin Offers API client with paging, call pacing, header-only authentication and a normalized `Offer` model.
+- Added offer categories with partner groups, posting settings and versioned JSON import/export (`categories.*.v1`), and `suggestedGroup` in `advertisers.list.v1`.
 - Added stored Awin offers with a refresh every 6 hours and the additive Management APIs `offers.sync.v1`, `offers.list.v1` and `offers.preview.v1`.
 - Added `tools/awin_offers_probe.py`, a local read-only check of which joined partners supply offers and vouchers.
 - Added a complete host-neutral Management API contract reference with request fields, response shapes, side effects, validation behavior and compatibility notes for every manifest-declared contract.
