@@ -6,7 +6,12 @@ from dataclasses import replace
 import time
 from typing import Any
 
-from skill_runtime import HostPermissionDeniedError, ManagementApiContract, ResourceNotFoundError
+from skill_runtime import (
+    HostPermissionDeniedError,
+    ManagementApiContract,
+    ManagementConflictError,
+    ResourceNotFoundError,
+)
 
 from .categories import Category, CategoryStore, export_file, parse_file, parse_settings
 from .category_posting import (
@@ -124,7 +129,11 @@ class CategoryManagement:
         return {"fileName": f"{category.id}.json", "file": export_file(category)}
 
     async def _manage_categories_import(self, ctx, payload: Mapping[str, Any]) -> Mapping[str, Any]:
-        imported = parse_file(payload.get("file"))
+        try:
+            imported = parse_file(payload.get("file"))
+        except ValueError as exc:
+            # The host hides the text of an exception. Whoever edited the file needs it.
+            return {"imported": False, "error": str(exc)}
         async with self._category_lock(ctx.guild_id):
             store = CategoryStore(ctx)
             current = await store.get(imported.id) if imported.id in await store.ids() else None
@@ -138,7 +147,7 @@ class CategoryManagement:
             target=category.id,
             metadata={"partners": len(category.partners), "created": current is None},
         )
-        return {"category": category.to_dict(), "created": current is None}
+        return {"imported": True, "category": category.to_dict(), "created": current is None}
 
     async def _store_category(
         self, ctx, store: CategoryStore, current: Category | None, category: Category
@@ -230,7 +239,7 @@ class CategoryManagement:
             store = CategoryStore(ctx)
             current = await store.get(payload.get("categoryId"))
             if active and payload.get("previewToken") != preview_token(current):
-                raise ValueError("Preview the current settings of this category before starting it.")
+                raise ManagementConflictError("Preview the current settings of this category before starting it.")
             category = replace(current, enabled=active)
             await self._store_category(ctx, store, current, category)
         if active and not current.enabled:
@@ -336,6 +345,10 @@ class CategoryManagement:
                 ctx, category_id, "failed", "discord-send-failed", offer=offer,
                 channel_id=category.channel_id,
             )
+        result = await self._finish_run(
+            ctx, category_id, "sent", None, offer=offer, channel_id=category.channel_id,
+            message_id=message_id,
+        )
         await ctx.audit.write(
             action="awin.category-posted",
             target=category_id,
@@ -345,10 +358,7 @@ class CategoryManagement:
                 "messageId": message_id,
             },
         )
-        return await self._finish_run(
-            ctx, category_id, "sent", None, offer=offer, channel_id=category.channel_id,
-            message_id=message_id,
-        )
+        return result
 
     async def _finish_run(
         self,

@@ -1098,7 +1098,7 @@ Refresh the current offers and vouchers of all joined advertisers. The first cal
 
 **Side effects**
 
-- external Awin API read, with about 3.5 seconds of waiting per additional 100 offers;
+- external Awin API read; from 1000 offers on it waits about 3.5 seconds per additional 100 offers and may exceed the 30 second limit of the host. The automatic refresh then loads them;
 - replaces the stored offers in `offers.v1`;
 - creates/updates one Runtime scheduler job `offers:sync`, which `setup.disconnect.v1` removes;
 - writes a safe audit event.
@@ -1349,7 +1349,9 @@ Import one offer category file as a paused category. A category with the same `i
 
 **Request:** `{"file": <file object from the export>}`
 
-**Response:** `{"category": <category>, "created": false}`
+**Response:** `{"imported": true, "category": <category>, "created": false}`
+
+An invalid file stores nothing and returns a safe text for the person who edited it, for example `{"imported": false, "error": "Partner 10 is listed twice."}`.
 
 **Validation:** the whole file is checked before anything is stored. Another format or version, unknown fields and invalid values are rejected. Settings that are left out get their default.
 
@@ -1397,7 +1399,7 @@ Start an offer category after a preview, or pause it.
 
 **Response:** `{"category": <category>}`
 
-**Validation:** starting needs a usable channel, a partner of an active group and the `previewToken` of the current settings. A preview of older settings is rejected. A category without a next offer may be started; it waits for new offers.
+**Validation:** starting needs a usable channel, a partner of an active group and the `previewToken` of the current settings. A preview of older settings is rejected as a management conflict, so the host can ask for a new preview. A category without a next offer may be started; it waits for new offers.
 
 **Side effects**
 

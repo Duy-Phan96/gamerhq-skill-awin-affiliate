@@ -206,8 +206,9 @@ def test_invalid_file_changes_nothing(changes):
         await admin.save(**GAMING)
         before = dict(admin.ctx.storage.values)
         file = (await admin.export(categoryId="gaming"))["file"]
-        with pytest.raises(ValueError):
-            await admin.import_(file={**file, **changes})
+        result = await admin.import_(file={**file, **changes})
+        assert result["imported"] is False
+        assert result["error"]
         assert admin.ctx.storage.values == before
 
     asyncio.run(run())

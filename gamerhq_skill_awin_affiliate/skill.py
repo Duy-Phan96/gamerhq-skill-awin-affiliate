@@ -939,6 +939,17 @@ class AwinAffiliateSkill(CategoryManagement):
         if setup["connected"] and setup["publisherSelected"]:
             await self._sync_offers(ctx)
 
+<<<<<<< HEAD
+=======
+    async def _manage_offers_sync(self, ctx, payload: Mapping[str, Any]) -> Mapping[str, Any]:
+        setup = await AwinSetupService(ctx).status()
+        if setup["connected"] and setup["publisherSelected"]:
+            # Created first: if a very long listing exceeds the time limit of the host for
+            # management calls, the scheduled refresh still loads it.
+            await self._keep_offers_refreshed(ctx)
+        return {"sync": await self._sync_offers(ctx)}
+
+>>>>>>> claude/awin-offer-categories
     async def _keep_offers_refreshed(self, ctx) -> None:
         await ctx.scheduler.upsert_job(
             key=OFFER_SYNC_JOB_KEY,
@@ -946,11 +957,14 @@ class AwinAffiliateSkill(CategoryManagement):
             schedule={"type": "interval", "seconds": OFFER_SYNC_INTERVAL_SECONDS},
             payload={},
         )
+<<<<<<< HEAD
 
     async def _manage_offers_sync(self, ctx, payload: Mapping[str, Any]) -> Mapping[str, Any]:
         result = await self._sync_offers(ctx)
         await self._keep_offers_refreshed(ctx)
         return {"sync": result}
+=======
+>>>>>>> claude/awin-offer-categories
 
     async def _manage_offers_list(self, ctx, payload: Mapping[str, Any]) -> Mapping[str, Any]:
         raw_type = str(payload.get("type") or "").strip().lower()
