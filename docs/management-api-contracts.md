@@ -1061,6 +1061,155 @@ History is globally bounded to the latest 100 retained campaign outcomes per gui
 
 **Side effects:** none.
 
+# Offers
+
+These contracts are additive and planned for 0.10.0. Offers are independent of the Creative Library and of campaigns.
+
+## `awin-affiliate.offers.sync.v1`
+
+Refresh the current offers and vouchers of all joined advertisers. The first call also starts an automatic refresh every 6 hours.
+
+**Request**
+
+```json
+{}
+```
+
+**Response**
+
+```json
+{
+  "sync": {
+    "found": 14,
+    "new": 3,
+    "removed": 1,
+    "skipped": 0,
+    "syncedAt": 1797940000
+  }
+}
+```
+
+`skipped` counts rows that Awin returned without the values needed for a correct post.
+
+**Validation:** connected token and selected publisher are required. A failed or incomplete listing changes no stored offer.
+
+**Concurrency:** one refresh runs at a time per guild.
+
+**Side effects**
+
+- external Awin API read, with about 3.5 seconds of waiting per additional 100 offers;
+- replaces the stored offers in `offers.v1`;
+- creates/updates one Runtime scheduler job `offers:sync`, which `setup.disconnect.v1` removes;
+- writes a safe audit event.
+
+---
+
+## `awin-affiliate.offers.list.v1`
+
+List stored offers that are valid right now, those ending first at the top.
+
+**Request**
+
+| Field | Type | Required | Default / constraint |
+|---|---|---:|---|
+| `advertiserId` | string | no | all advertisers |
+| `type` | string | no | `promotion` or `voucher`; default both |
+| `regionCode` | string | no | two-letter country code; also matches offers for all regions |
+| `offset` | integer | no | `0`, minimum `0` |
+| `limit` | integer | no | `25`, range `1..25` |
+
+**Response**
+
+```json
+{
+  "offers": {
+    "items": [
+      {
+        "id": "987654",
+        "advertiserId": "129591",
+        "advertiserName": "Example Advertiser",
+        "type": "voucher",
+        "title": "10% off controllers",
+        "description": "All controllers",
+        "terms": "Once per customer",
+        "voucherCode": "PIXEL10",
+        "exclusive": false,
+        "startsAt": 1796083200,
+        "endsAt": 1798761599,
+        "allRegions": false,
+        "regionCodes": ["DE"],
+        "trackingUrl": "https://www.awin1.com/cread.php?..."
+      }
+    ],
+    "total": 1,
+    "offset": 0,
+    "limit": 25,
+    "hasPrevious": false,
+    "hasNext": false
+  },
+  "status": {
+    "syncedAt": 1797940000,
+    "stale": false,
+    "lastError": null
+  }
+}
+```
+
+`advertiserName`, `description`, `terms`, `voucherCode`, `startsAt` and `endsAt` may be `null`. `stale` is `true` when the last successful refresh is more than 24 hours old or never happened. `lastError` is a safe message about the latest failed refresh.
+
+**Side effects:** none.
+
+---
+
+## `awin-affiliate.offers.preview.v1`
+
+Build the Discord post for one offer that is valid right now, without sending it.
+
+**Request**
+
+```json
+{
+  "offerId": "987654"
+}
+```
+
+**Response**
+
+```json
+{
+  "offer": {
+    "id": "987654",
+    "title": "10% off controllers"
+  },
+  "preview": {
+    "content": "**Werbung / Ad · Affiliate link**\nUsing this link supports the server.",
+    "embed": {
+      "title": "10% off controllers",
+      "author": {"name": "Example Advertiser"},
+      "description": "All controllers",
+      "fields": [
+        {"name": "Code", "value": "`PIXEL10`", "inline": true},
+        {"name": "Valid until", "value": "<t:1798761599:f>", "inline": true},
+        {"name": "Available in", "value": "DE", "inline": true},
+        {"name": "Terms", "value": "Once per customer", "inline": false}
+      ]
+    },
+    "linkButtons": [
+      {
+        "label": "View offer",
+        "url": "https://www.awin1.com/cread.php?..."
+      }
+    ]
+  }
+}
+```
+
+The actual `offer` object uses the complete shape documented by `offers.list.v1`. Fields without a value from Awin are left out of the preview.
+
+**Validation:** unknown and expired offers are rejected.
+
+**Side effects:** none.
+
 # Diagnostics and discovery
 
 ## `awin-affiliate.diagnostics.v1`
@@ -1191,9 +1340,12 @@ These identities are part of the proposed 1.0 compatibility baseline but are not
 | Post-state storage | `post-state.v1` |
 | Campaign storage | `campaigns.v1` |
 | History storage | `campaign-history.v1` |
+| Offer storage | `offers.v1`, with content under `offers.v1:<slot>:<number>` |
 | Secret key | `awin-access-token.v1` |
 | Scheduler handler | `awin-affiliate.campaign.execute.v1` |
 | Scheduler job key | `campaign:<campaign-id>` |
+| Offer refresh handler | `awin-affiliate.offers.sync.v1` |
+| Offer refresh job key | `offers:sync` |
 
 # Host implementation guidance
 
