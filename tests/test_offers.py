@@ -105,6 +105,13 @@ def test_regions_match_worldwide_or_listed_countries_only():
     assert not unknown.available_in(("DE",))
 
 
+def test_html_in_partner_text_becomes_plain_text():
+    offer = parse_offer(row(title="Toys &amp; Games <b>Sale</b>", description="Under <10 EUR"))
+
+    assert offer.title == "Toys & Games Sale"
+    assert offer.description == "Under <10 EUR"
+
+
 def test_long_text_is_shortened_and_promotions_never_get_a_code():
     offer = parse_offer(row(type="promotion", terms="x" * (MAX_TEXT_LENGTH + 1)))
 
@@ -125,6 +132,7 @@ def test_long_text_is_shortened_and_promotions_never_get_a_code():
         {"urlTracking": None},
         {"urlTracking": "http://www.awin1.com/cread.php"},
         {"urlTracking": "https://user:pass@www.awin1.com/cread.php"},
+        {"urlTracking": "https://www.awin1.com/" + "x" * 512},
         {"voucher": {"code": "X" * 101}},
     ],
 )

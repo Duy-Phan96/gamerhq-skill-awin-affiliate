@@ -10,7 +10,7 @@ from .offers import Offer, OfferType, parse_offer
 AWIN_API_BASE = "https://api.awin.com"
 # A full page stays well below the 2 MiB response limit of the host.
 OFFER_PAGE_SIZE = 100
-MAX_OFFER_PAGES = 50
+MAX_OFFER_PAGES = 20
 OFFER_TIMEOUT_SECONDS = 30.0
 # Awin allows 20 calls per minute and user.
 SECONDS_BETWEEN_OFFER_PAGES = 3.5

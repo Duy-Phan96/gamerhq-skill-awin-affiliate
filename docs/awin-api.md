@@ -71,7 +71,7 @@ The Awin documentation is inconsistent about authentication. The endpoint refere
 - It requests 100 offers per page and waits 3.5 seconds between pages to respect the limit of 20 calls per minute.
 - It fails instead of returning a partial listing. A missing offer can therefore be treated as no longer available.
 - A row without a usable title, date, advertiser or HTTPS tracking link is skipped and counted.
-- Titles, descriptions, terms and voucher codes come from Awin unchanged. Only very long text is shortened, and that is marked with an ellipsis. A voucher code is never shortened.
+- Titles, descriptions, terms and voucher codes come from Awin. HTML tags are removed and very long text is shortened with an ellipsis. A voucher code is never shortened.
 - `Offer.is_live` must be checked directly before posting, so that an expired offer is not posted.
 
 ### Offers probe

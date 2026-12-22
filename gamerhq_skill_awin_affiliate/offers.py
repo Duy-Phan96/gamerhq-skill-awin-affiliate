@@ -3,12 +3,17 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from enum import StrEnum
+from html import unescape
+import re
 from typing import Any, Mapping
 from urllib.parse import urlparse
 
 MAX_TITLE_LENGTH = 300
 MAX_TEXT_LENGTH = 2000
 MAX_VOUCHER_CODE_LENGTH = 100
+# Discord rejects longer link-button URLs.
+MAX_URL_LENGTH = 512
+_HTML_TAG = re.compile(r"</?[a-zA-Z][^<>]*>")
 
 
 class OfferType(StrEnum):
@@ -124,9 +129,9 @@ def parse_offer(row: Mapping[str, Any]) -> Offer:
         advertiser_id=_required(advertiser.get("id")),
         advertiser_name=_text(advertiser.get("name")),
         type=offer_type,
-        title=_shorten(_required(row.get("title")), MAX_TITLE_LENGTH),
-        description=_shorten(_text(row.get("description")), MAX_TEXT_LENGTH),
-        terms=_shorten(_text(row.get("terms")), MAX_TEXT_LENGTH),
+        title=_shorten(_required(_plain(row.get("title"))), MAX_TITLE_LENGTH),
+        description=_shorten(_plain(row.get("description")), MAX_TEXT_LENGTH),
+        terms=_shorten(_plain(row.get("terms")), MAX_TEXT_LENGTH),
         voucher_code=code,
         exclusive=voucher.get("exclusive") is True,
         starts_at=_awin_time(row.get("startDate")),
@@ -141,6 +146,14 @@ def _text(value: Any) -> str | None:
     if value is None:
         return None
     return str(value).strip() or None
+
+
+def _plain(value: Any) -> str | None:
+    """Advertisers sometimes enter HTML, which Discord would show literally."""
+    text = _text(value)
+    if text is None:
+        return None
+    return _text(re.sub(r"[ \t]{2,}", " ", unescape(_HTML_TAG.sub(" ", text))))
 
 
 def _required(value: Any) -> str:
@@ -180,6 +193,8 @@ def _https_url(value: Any) -> str:
     parsed = urlparse(url)
     if parsed.scheme != "https" or not parsed.hostname:
         raise ValueError("Offer tracking URL must use https.")
+    if len(url) > MAX_URL_LENGTH:
+        raise ValueError("Offer tracking URL is too long.")
     if parsed.username is not None or parsed.password is not None:
         raise ValueError("Offer tracking URL must not contain credentials.")
     return url
