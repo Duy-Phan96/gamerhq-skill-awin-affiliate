@@ -62,7 +62,7 @@ POST https://api.awin.com/publisher/{publisherId}/promotions
 
 Reference: https://help.awin.com/apidocs/promotions
 
-The Awin documentation is inconsistent about authentication. The endpoint reference marks an `accessToken` query parameter as required, while the general authentication page describes only the Bearer header. This project uses the header alone, because a token in a URL can end up in logs. The probe below shows whether Awin accepts that.
+The Awin documentation is inconsistent about authentication. The endpoint reference marks an `accessToken` query parameter as required, while the general authentication page describes only the Bearer header. This project uses the header alone, because a token in a URL can end up in logs. A real run of the probe on 2026-12-22 confirmed that the Offers API accepts the header alone.
 
 ### Offers probe
 
@@ -70,9 +70,10 @@ The Awin documentation is inconsistent about authentication. The endpoint refere
 
 ```text
 python tools/awin_offers_probe.py
+python tools/awin_offers_probe.py --not-joined
 ```
 
-Enter the token at the hidden prompt. It is never printed or stored. The report contains partner names, so do not commit it to this public repository.
+The second command lists gaming, anime and tech programmes with active offers that the publisher has not joined yet. On Windows the token is read from the clipboard, elsewhere from a hidden prompt. It is never printed or stored. The report contains partner names, so do not commit it to this public repository.
 
 ## Creative limitation
 

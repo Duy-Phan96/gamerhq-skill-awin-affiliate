@@ -251,6 +251,7 @@ Status: In progress
 
 - run the Issue #18 live acceptance against 0.9.3 on the staging server;
 - run `tools/awin_offers_probe.py` to see which joined partners supply offers;
+- join more matching programmes if too few partners supply offers;
 - choose the categories from that result.
 
 The probe is a local read-only tool. It is not part of the installed Skill and changes no public contract.
@@ -259,7 +260,7 @@ The probe is a local read-only tool. It is not part of the installed Skill and c
 
 Status: Planned
 
-- Offers API client with paging, rate limiting and header-only authentication if the probe confirms it;
+- Offers API client with paging, rate limiting and header-only authentication, which the probe confirmed on 2026-12-22;
 - normalized offer storage with scheduled refresh and expiry handling;
 - additive Management APIs to refresh, list and preview offers.
 

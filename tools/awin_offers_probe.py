@@ -1,18 +1,22 @@
-"""Read-only check of which joined Awin partners currently supply offers.
+"""Read-only check of which Awin partners currently supply offers.
 
 Run it on your own computer. It needs only Python 3.12+, no other package:
 
-    python awin_offers_probe.py
+    python awin_offers_probe.py               joined partners
+    python awin_offers_probe.py --not-joined  programmes that may be worth joining
 
-The Awin token is typed at a hidden prompt. It is sent only to api.awin.com in
-the Authorization header and is never printed, stored or accepted as an argument.
+On Windows the Awin token is read from the clipboard, elsewhere from a hidden
+prompt. It is sent only to api.awin.com in the Authorization header and is never
+printed, stored or accepted as an argument.
 """
 
 from __future__ import annotations
 
+import argparse
 import getpass
 import http.client
 import json
+import subprocess
 import sys
 import time
 import urllib.error
@@ -29,6 +33,8 @@ MAX_RETRY_SECONDS = 120
 TIMEOUT_SECONDS = 60
 PAGE_SIZE = 200
 MAX_PAGES = 50
+ADVERTISERS_PER_REQUEST = 100
+MAX_LISTED_PROGRAMMES = 40
 HOST_BODY_LIMIT_BYTES = 2 * 1024 * 1024
 SAMPLE_TITLE_LENGTH = 80
 TOKEN_ATTEMPTS = 3
@@ -43,7 +49,7 @@ CATEGORY_KEYWORDS = (
     (
         "Tech",
         (
-            "tech", "technology", "electronics", "electrical", "electricals", "computer",
+            "tech", "technology", "electronic", "electronics", "electrical", "electricals", "computer",
             "computers", "computing", "software", "hardware", "hosting", "vpn", "mobile",
             "telecommunications", "telecoms",
         ),
@@ -87,26 +93,41 @@ def urllib_transport(
 
 
 def clean_token(value: str) -> str:
-    # Ctrl+V at a hidden Windows prompt types this character instead of pasting.
+    # Ctrl+V at a hidden prompt can type this character instead of pasting.
     pasted_with_ctrl_v = CTRL_V in value
     token = value.translate(INVISIBLE_CHARACTERS).strip()
     if not token and pasted_with_ctrl_v:
-        raise ProbeError("Ctrl+V does not work here. Paste the token with a right-click.")
+        raise ProbeError("Ctrl+V did not paste the token here.")
     if not token:
         raise ProbeError("No token was entered.")
     # An invalid header value would otherwise be echoed in Python's own error.
     if not all("!" <= char <= "~" for char in token):
         raise ProbeError(
             "The token contains spaces or unusual characters. Hyphens are fine. "
-            "Copy only the token and paste it with a right-click."
+            "Copy only the token."
         )
     return token
 
 
-def ask_token(*, ask: Callable[[str], str] = getpass.getpass) -> str:
+def read_windows_clipboard(prompt: str) -> str:
+    """Hidden prompts in Windows consoles do not paste reliably."""
+    input(prompt)
+    try:
+        result = subprocess.run(
+            ["powershell", "-NoProfile", "-Command", "Get-Clipboard -Raw"],
+            capture_output=True,
+            timeout=TIMEOUT_SECONDS,
+            check=True,
+        )
+    except (OSError, subprocess.SubprocessError):
+        raise ProbeError("The clipboard could not be read.") from None
+    return result.stdout.decode("utf-8", errors="replace")
+
+
+def ask_token(ask: Callable[[str], str], prompt: str) -> str:
     for attempts_left in reversed(range(TOKEN_ATTEMPTS)):
         try:
-            return clean_token(ask("Awin token (paste with a right-click, input stays hidden): "))
+            return clean_token(ask(prompt))
         except ProbeError as exc:
             if not attempts_left:
                 raise
@@ -182,16 +203,25 @@ class AwinProbe:
                 accounts.append({"id": account_id, "name": name or account_id})
         return accounts
 
-    def joined_programmes(self, publisher_id: str) -> list[Mapping[str, Any]]:
+    def programmes(self, publisher_id: str, relationship: str) -> list[Mapping[str, Any]]:
         payload, _ = self._request(
             "GET",
             f"/publishers/{publisher_id}/programmes",
             label="partner",
-            query={"relationship": "joined"},
+            query={"relationship": relationship},
         )
         return _rows(payload, "programmes", label="partner")
 
-    def active_offers(self, publisher_id: str) -> list[Mapping[str, Any]]:
+    def active_offers(
+        self,
+        publisher_id: str,
+        *,
+        membership: str = "joined",
+        advertiser_ids: list[int] | None = None,
+    ) -> list[Mapping[str, Any]]:
+        filters: dict[str, Any] = {"membership": membership, "status": "active", "type": "all"}
+        if advertiser_ids is not None:
+            filters["advertiserIds"] = advertiser_ids
         offers: dict[str, Mapping[str, Any]] = {}
         for page in range(1, MAX_PAGES + 1):
             payload, size = self._request(
@@ -199,7 +229,7 @@ class AwinProbe:
                 f"/publisher/{publisher_id}/promotions",
                 label="offer",
                 payload={
-                    "filters": {"membership": "joined", "status": "active", "type": "all"},
+                    "filters": filters,
                     "pagination": {"page": page, "pageSize": PAGE_SIZE},
                 },
             )
@@ -236,7 +266,8 @@ def _mapping(value: Any) -> Mapping[str, Any]:
 
 
 def suggest_category(name: str, sector: str) -> str:
-    text = f"{name} {sector}".lower()
+    # Awin files building bricks and board games under "Toys & Games".
+    text = f"{name} {sector}".lower().replace("toys & games", "toys")
     words = set("".join(char if char.isalnum() else " " for char in text).split())
     for category, keywords in CATEGORY_KEYWORDS:
         if words.intersection(keywords):
@@ -290,7 +321,33 @@ def summarize(
     return sorted(partners.values(), key=lambda item: (-item["offers"], item["name"].lower()))
 
 
-def render_report(partners: list[dict[str, Any]], *, largest_offer_page: int) -> str:
+def find_programmes_to_join(probe: AwinProbe, publisher_id: str) -> list[dict[str, Any]]:
+    """Return not-joined programmes of a wanted category that have active offers."""
+    programmes = [
+        row
+        for row in probe.programmes(publisher_id, "notjoined")
+        if _text(row.get("id")).isdecimal()
+        and suggest_category(_text(row.get("name")), _text(row.get("primarySector"))) != "?"
+    ]
+    ids = [int(_text(row["id"])) for row in programmes]
+    offers: list[Mapping[str, Any]] = []
+    for start in range(0, len(ids), ADVERTISERS_PER_REQUEST):
+        print(f"Checking programmes {start + 1} to {min(start + ADVERTISERS_PER_REQUEST, len(ids))}"
+              f" of {len(ids)}", file=sys.stderr)
+        offers += probe.active_offers(
+            publisher_id,
+            membership="notJoined",
+            advertiser_ids=ids[start : start + ADVERTISERS_PER_REQUEST],
+        )
+    wanted = {str(item) for item in ids}
+    offers = [
+        row for row in offers if _text(_mapping(row.get("advertiser")).get("id")) in wanted
+    ]
+    return [item for item in summarize(programmes, offers) if item["offers"]]
+
+
+def render_report(partners: list[dict[str, Any]], *, largest_offer_page: int, joined: bool = True
+) -> str:
     def cell(value: Any) -> str:
         return str(value).replace("|", "/") or "-"
 
@@ -305,7 +362,7 @@ def render_report(partners: list[dict[str, Any]], *, largest_offer_page: int) ->
         "|" + "---|" * len(columns),
         *("| " + " | ".join(cell(item[key]) for _, key in columns) + " |" for item in partners),
         "",
-        f"Joined partners: {len(partners)}, with active offers: {len(active)}",
+        f"{'Joined partners' if joined else 'Listed programmes'}: {len(partners)}, with active offers: {len(active)}",
         f"Active offers: {sum(item['offers'] for item in partners)}, "
         f"vouchers: {sum(item['vouchers'] for item in partners)}",
         "Offers API accepted the Authorization header alone: yes",
@@ -333,18 +390,35 @@ def choose_account(
     return accounts[int(answer) - 1]
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Check which Awin partners supply offers.")
+    parser.add_argument(
+        "--not-joined",
+        action="store_true",
+        help="list gaming, anime and tech programmes with offers that you have not joined",
+    )
+    options = parser.parse_args(argv)
     for stream in (sys.stdout, sys.stderr):
         # Older Windows consoles cannot print every character in a partner name.
         stream.reconfigure(errors="replace")
     try:
         if not sys.stdin.isatty():
             raise ProbeError("Run this in a terminal so that the token stays hidden.")
-        probe = AwinProbe(ask_token())
+        if sys.platform == "win32":
+            token = ask_token(
+                read_windows_clipboard, "Copy the Awin token now, then press Enter here: "
+            )
+        else:
+            token = ask_token(getpass.getpass, "Awin token (input stays hidden): ")
+        probe = AwinProbe(token)
         account = choose_account(probe.accounts())
         print("Reading partners and offers. This takes a few seconds per page.")
-        programmes = probe.joined_programmes(account["id"])
-        offers = probe.active_offers(account["id"])
+        if options.not_joined:
+            partners = find_programmes_to_join(probe, account["id"])
+        else:
+            partners = summarize(
+                probe.programmes(account["id"], "joined"), probe.active_offers(account["id"])
+            )
     except ProbeError as exc:
         print(f"Stopped: {exc}", file=sys.stderr)
         return 1
@@ -352,7 +426,16 @@ def main() -> int:
         print("\nCancelled.", file=sys.stderr)
         return 1
     print()
-    print(render_report(summarize(programmes, offers), largest_offer_page=probe.largest_offer_page))
+    if len(partners) > MAX_LISTED_PROGRAMMES:
+        print(f"Showing the {MAX_LISTED_PROGRAMMES} of {len(partners)} with the most offers.\n")
+        partners = partners[:MAX_LISTED_PROGRAMMES]
+    print(
+        render_report(
+            partners,
+            largest_offer_page=probe.largest_offer_page,
+            joined=not options.not_joined,
+        )
+    )
     return 0
 
 
