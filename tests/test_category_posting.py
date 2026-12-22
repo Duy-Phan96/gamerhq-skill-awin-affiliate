@@ -4,7 +4,12 @@ import time
 from types import SimpleNamespace
 
 import pytest
-from skill_runtime import ExternalHttpResponse, HostPermissionDeniedError, TransientHostError
+from skill_runtime import (
+    ExternalHttpResponse,
+    HostPermissionDeniedError,
+    ManagementConflictError,
+    TransientHostError,
+)
 
 from gamerhq_skill_awin_affiliate import AwinAffiliateSkill
 from gamerhq_skill_awin_affiliate.categories import parse_settings
@@ -278,12 +283,12 @@ def test_category_starts_only_after_a_preview_of_the_current_settings():
         await admin.create(channelId=None)
         assert (await admin.preview_next(categoryId="gaming"))["confirmPayload"] is None
         await admin.save(categoryId="gaming", channelId=5)
-        with pytest.raises(ValueError, match="Preview"):
+        with pytest.raises(ManagementConflictError, match="Preview"):
             await admin.set_active(categoryId="gaming", active=True)
 
         confirm = (await admin.preview_next(categoryId="gaming"))["confirmPayload"]
         await admin.save(categoryId="gaming", vouchersOnly=True)
-        with pytest.raises(ValueError, match="Preview"):
+        with pytest.raises(ManagementConflictError, match="Preview"):
             await admin.set_active(**confirm)
         assert admin.ctx.scheduler.jobs == {}
 

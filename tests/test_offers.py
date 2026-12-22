@@ -160,7 +160,7 @@ def test_client_loads_all_pages_with_header_only_authentication(monkeypatch):
 
     assert [offer.id for offer in result.offers] == ["1", "2"]
     assert result.skipped == 1
-    assert sleeps == [awin_api.SECONDS_BETWEEN_OFFER_PAGES]
+    assert sleeps == []
     assert [call["json_body"]["pagination"]["page"] for call in http.calls] == [1, 2]
     for call in http.calls:
         assert call["method"] == "POST"
@@ -187,6 +187,16 @@ def test_client_requests_all_types_and_regions_by_default():
         "status": "active",
         "type": "all",
     }
+
+
+def test_only_long_listings_wait_between_pages(monkeypatch):
+    monkeypatch.setattr(awin_api, "OFFER_PAGE_SIZE", 1)
+    pages = [response([row(number)]) for number in range(12)]
+
+    result, sleeps = load(Http(*pages, response([])))
+
+    assert len(result.offers) == 12
+    assert sleeps == [awin_api.SECONDS_BETWEEN_OFFER_PAGES] * 3
 
 
 def test_incomplete_listings_fail(monkeypatch):
