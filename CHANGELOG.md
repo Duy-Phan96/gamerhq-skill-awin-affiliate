@@ -8,6 +8,7 @@ The project follows semantic versioning while pre-1.0 contracts are still being 
 
 ### Added
 
+- Added `tools/awin_offers_probe.py`, a local read-only check of which joined partners supply offers and vouchers.
 - Added a complete host-neutral Management API contract reference with request fields, response shapes, side effects, validation behavior and compatibility notes for every manifest-declared contract.
 - Added a regression test that keeps the documented Management contract inventory synchronized with the executable manifest.
 - Added a redacted live-acceptance report template covering package identity, provider setup, Creative ingestion, Post Now, Campaigns, restart recovery, diagnostics and final 1.0 sign-off.
@@ -26,6 +27,7 @@ The project follows semantic versioning while pre-1.0 contracts are still being 
 
 ### Changed
 
+- Added the owner-approved offer, category and automatic-posting milestones before 1.0 to the roadmap.
 - Expanded the live-acceptance runbook with evidence-handling rules, failure classification and explicit links to the Management contract candidate, release process and decision gates.
 - Expanded the release checklist to include Python 3.13, built wheel/source distribution, concurrency/contract checks, live-acceptance evidence and owner publication decisions.
 - Stable `1.x` release preflight now fails closed unless `docs/live-acceptance-report.md` records an approved `PASS` attestation with a real approver, ISO date and immutable commit SHA.

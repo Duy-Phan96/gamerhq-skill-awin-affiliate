@@ -65,7 +65,9 @@ The current Skill-owned gate is **Live Provider Acceptance**, tracked by Issue #
 
 The legal and distribution baseline is resolved: MIT, copyright held by Duy Phan, with GitHub Release only as the initial stable channel. PyPI is deferred.
 
-After live acceptance passes and Issue #33 branch protection is enabled or explicitly excepted by the owner, the next planned milestone is **1.0.0 Stable Public Contract**.
+The owner approved offers and vouchers before 1.0. The next feature milestones are **0.10.0 Awin Offers** and **0.11.0 Categories and Automatic Posting**.
+
+**1.0.0 Stable Public Contract** follows after those milestones, live acceptance and Issue #33 branch protection or an explicit owner exception.
 
 The proposed stable request/response baseline is documented in [Management API contracts](docs/management-api-contracts.md) and automatically checked against the manifest inventory.
 
