@@ -1,6 +1,6 @@
 # GamerHQ handoff: offers and categories
 
-This handoff describes what GamerHQ needs. The implementation belongs to GamerHQ. Do not start it before the owner has lifted the development freeze and approved a Skill release.
+This handoff describes what GamerHQ needs. The implementation belongs to GamerHQ. Install the new version only after the owner has approved a Skill release.
 
 ```text
 HANDOFF REQUIRED
@@ -31,6 +31,7 @@ ACCEPTANCE CRITERIA:
 - See "Acceptance criteria" below.
 
 COMPATIBILITY / MIGRATION CONSTRAINTS:
+- GamerHQ tests pin the Skill commit and version 0.9.3 and need the released version.
 - Existing Awin menus, contracts and storage keys stay unchanged. No migration.
 - GAMERHQ_SKILL_SECRET_KEY must stay the same, or the stored Awin token is lost.
 - With an older Skill version the new entries must be hidden or report that they
@@ -46,7 +47,8 @@ COMPATIBILITY / MIGRATION CONSTRAINTS:
 | Preview one offer | `awin-affiliate.offers.preview.v1` |
 
 - Show when the offers were last refreshed. Show a warning if `status.stale` is `true`, and show `status.lastError`.
-- A refresh may take more than a minute for large listings. Defer the Discord response first.
+- A refresh can take several seconds. Defer the Discord response first.
+- The host stops a management call after 30 seconds. If a refresh with more than 1000 offers reaches that limit, say that the offers load automatically within 6 hours.
 
 ## Categories menu
 
@@ -71,6 +73,8 @@ COMPATIBILITY / MIGRATION CONSTRAINTS:
 - Pause must be reachable with one click from the category details.
 - Translate the `reason` codes into short texts. `no-offers`, `all-posted` and `daily-limit` are normal states, not errors.
 - As with campaigns, only the server owner may change, start, post or delete.
+- The host replaces validation texts with a general message, so the menu should check values before saving. The import is an exception: it returns `imported: false` with a text in `error`. Show that text.
+- An outdated preview raises a management conflict. Open a new preview then.
 - Send channel IDs as integers and limit an import file to 256 KiB before parsing.
 
 ## Acceptance criteria
@@ -79,6 +83,6 @@ COMPATIBILITY / MIGRATION CONSTRAINTS:
 - A new or imported category stays paused until the owner starts it from a preview.
 - The posted message equals the preview and shows `Werbung / Ad · Affiliate link`.
 - After a bot restart the category continues without repeating a post.
-- An invalid import file changes nothing and shows the validation message of the Skill.
+- An invalid import file changes nothing and shows the `error` text of the Skill.
 - The Awin token appears in no message, log or export.
 - The existing banner, Post Now and campaign menus behave as before.
