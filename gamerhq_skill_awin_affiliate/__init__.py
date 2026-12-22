@@ -9,6 +9,10 @@ from .category_management import (
     CATEGORIES_GET_API,
     CATEGORIES_IMPORT_API,
     CATEGORIES_LIST_API,
+    CATEGORIES_HISTORY_API,
+    CATEGORIES_PREVIEW_NEXT_API,
+    CATEGORIES_RUN_NOW_API,
+    CATEGORIES_SET_ACTIVE_API,
     CATEGORIES_SAVE_API,
 )
 from .creative_sources import CreativeSnapshot, CreativeSource, CreativeSourceAuthority
@@ -78,6 +82,10 @@ __all__ = [
     "CATEGORIES_GET_API",
     "CATEGORIES_IMPORT_API",
     "CATEGORIES_LIST_API",
+    "CATEGORIES_HISTORY_API",
+    "CATEGORIES_PREVIEW_NEXT_API",
+    "CATEGORIES_RUN_NOW_API",
+    "CATEGORIES_SET_ACTIVE_API",
     "CATEGORIES_SAVE_API",
     "Category",
     "CategoryPartner",

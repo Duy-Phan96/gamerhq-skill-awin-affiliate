@@ -266,7 +266,7 @@ Status: In progress. API client, storage, scheduled refresh and Management APIs 
 
 ### Milestone — 0.11.0 Categories and Automatic Posting
 
-Status: In progress. Categories with JSON import/export are implemented; automatic posting follows.
+Status: In progress. Categories, JSON import/export and automatic posting are implemented; GamerHQ menu, release and live test follow.
 
 - one or more categories per partner, with versioned and validated JSON import/export;
 - channel, interval, daily limit, regions and vouchers-only setting per category;

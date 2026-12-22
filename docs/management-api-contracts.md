@@ -1228,7 +1228,7 @@ A category names the partners whose offers belong together and how they are post
 | `intervalSeconds` | integer | `14400`, range `900..604800` |
 | `maxPostsPerDay` | integer | `3`, range `1..24` |
 | `channelId` | integer or null | `null` |
-| `enabled` | boolean | read-only here; new and imported categories are paused |
+| `enabled` | boolean | changed only by `categories.set-active.v1`; new and imported categories are paused |
 
 ## `awin-affiliate.categories.list.v1`
 
@@ -1248,7 +1248,20 @@ Read one offer category.
 
 **Request:** `{"categoryId": "gaming"}`
 
-**Response:** `{"category": <category>}`
+**Response**
+
+```json
+{
+  "category": {"id": "gaming", "name": "Gaming", "enabled": true},
+  "status": {
+    "postsLast24Hours": 2,
+    "lastPostAt": 1797940000,
+    "lastRun": {"at": 1797940000, "outcome": "sent", "reason": null}
+  }
+}
+```
+
+`category` uses the complete shape above. `outcome` is `sent`, `skipped` or `failed`. `lastRun` is `null` before the first run. See `categories.run-now.v1` for the reasons.
 
 **Side effects:** none.
 
@@ -1280,7 +1293,7 @@ Create a paused offer category or edit an existing one. Fields that are left out
 
 **Concurrency:** category changes run one at a time per guild.
 
-**Side effects:** stores the category and writes an audit event.
+**Side effects:** stores the category and writes an audit event. For an active category a new interval also reschedules its job.
 
 ---
 
@@ -1292,7 +1305,7 @@ Delete an offer category.
 
 **Response:** `{"deleted": true, "categoryId": "gaming"}`
 
-**Side effects:** removes the category and writes an audit event.
+**Side effects:** removes the category and its scheduler job and writes an audit event. The record of posted offers stays, so a new category with the same `id` repeats nothing.
 
 ---
 
@@ -1340,7 +1353,125 @@ Import one offer category file as a paused category. A category with the same `i
 
 **Validation:** the whole file is checked before anything is stored. Another format or version, unknown fields and invalid values are rejected. Settings that are left out get their default.
 
-**Side effects:** stores the category and writes an audit event.
+**Side effects:** stores the category, removes the scheduler job of a replaced active category and writes an audit event.
+
+---
+
+## `awin-affiliate.categories.preview-next.v1`
+
+Preview the next post of an offer category without sending it.
+
+**Request:** `{"categoryId": "gaming"}`
+
+**Response**
+
+```json
+{
+  "category": {"id": "gaming"},
+  "offer": {"id": "987654"},
+  "preview": {"content": "...", "embed": {}, "linkButtons": []},
+  "reason": null,
+  "available": 12,
+  "offerStatus": {"syncedAt": 1797940000, "stale": false, "lastError": null},
+  "confirmPayload": {
+    "categoryId": "gaming",
+    "active": true,
+    "previewToken": "0123456789abcdef"
+  }
+}
+```
+
+`category`, `offer` and `preview` use the complete shapes documented above. `available` counts the offers that can still be posted. Without a next offer, `offer` and `preview` are `null` and `reason` is `no-partners`, `no-offers`, `all-posted` or `daily-limit`. `confirmPayload` is `null` until the category has a channel and a partner of an active group.
+
+**Side effects:** none.
+
+---
+
+## `awin-affiliate.categories.set-active.v1`
+
+Start an offer category after a preview, or pause it.
+
+**Request to start:** the `confirmPayload` of `categories.preview-next.v1`, unchanged.
+
+**Request to pause:** `{"categoryId": "gaming", "active": false}`
+
+**Response:** `{"category": <category>}`
+
+**Validation:** starting needs a usable channel, a partner of an active group and the `previewToken` of the current settings. A preview of older settings is rejected. A category without a next offer may be started; it waits for new offers.
+
+**Side effects**
+
+- creates or removes one Runtime scheduler job `category:<category-id>`; the first automatic post follows after one interval;
+- starting also makes sure that the offers are refreshed every 6 hours;
+- writes an audit event.
+
+---
+
+## `awin-affiliate.categories.run-now.v1`
+
+Post the next offer of a category immediately. This also works for a paused category and respects the daily limit.
+
+**Request:** `{"categoryId": "gaming"}`
+
+**Response**
+
+```json
+{
+  "sent": true,
+  "categoryId": "gaming",
+  "reason": null,
+  "offerId": "987654",
+  "messageId": 123456789012345678
+}
+```
+
+| `reason` | Meaning |
+|---|---|
+| `no-partners` | no partner belongs to an active group |
+| `no-offers` | no valid offer matches the settings |
+| `all-posted` | every matching offer was already posted |
+| `daily-limit` | the maximum number of posts within 24 hours is reached |
+| `offers-stale` | the offers are more than 24 hours old and Awin could not be read |
+| `channel-unavailable` | the channel is missing or the bot may not post there; the offer stays available |
+| `discord-send-failed` | Discord did not confirm the post; the offer is not repeated |
+| `record-full` | 600 posted offers are all still listed by Awin |
+| `inactive` | the category was paused, moved or deleted in the meantime |
+
+**Duplicate protection:** an offer is recorded before it is sent. It is never posted twice in a category, nor in a channel that several categories share. The same title and code of a partner under a new offer ID count as the same offer for 90 days. After a crash an offer may be skipped, but it is not repeated.
+
+**Order:** the partner whose last post is the longest ago comes first, then the offer that ends first. Offers that end within the hour are not posted.
+
+**Side effects:** at most one Discord message, the post record, history and an audit event. Stale offers are refreshed first.
+
+---
+
+## `awin-affiliate.categories.history.v1`
+
+Read recent posts and failures of one offer category, newest first.
+
+**Request:** `{"categoryId": "gaming", "limit": 25}`; `limit` ranges from 1 to 100.
+
+**Response**
+
+```json
+{
+  "categoryId": "gaming",
+  "history": [
+    {
+      "categoryId": "gaming",
+      "outcome": "sent",
+      "occurredAt": 1797940000,
+      "offerId": "987654",
+      "title": "10% off controllers",
+      "channelId": 123456789012345678,
+      "messageId": 123456789012345679,
+      "reason": null
+    }
+  ]
+}
+```
+
+**Side effects:** none.
 
 # Diagnostics and discovery
 
@@ -1474,11 +1605,15 @@ These identities are part of the proposed 1.0 compatibility baseline but are not
 | History storage | `campaign-history.v1` |
 | Offer storage | `offers.v1`, with content under `offers.v1:<slot>:<number>` |
 | Category storage | `categories.v1`, with one key `categories.v1:<category-id>` each |
+| Posted offers | `offer-posts.v1:<category-id>` |
+| Category history storage | `category-history.v1` |
 | Secret key | `awin-access-token.v1` |
 | Scheduler handler | `awin-affiliate.campaign.execute.v1` |
 | Scheduler job key | `campaign:<campaign-id>` |
 | Offer refresh handler | `awin-affiliate.offers.sync.v1` |
 | Offer refresh job key | `offers:sync` |
+| Category handler | `awin-affiliate.category.execute.v1` |
+| Category job key | `category:<category-id>` |
 
 # Host implementation guidance
 

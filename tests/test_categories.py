@@ -30,6 +30,11 @@ class Audit:
         pass
 
 
+class Scheduler:
+    async def remove_job(self, *, key):
+        pass
+
+
 class Discord:
     async def get_channel(self, *, channel_id):
         return SimpleNamespace(id=channel_id, kind="voice" if channel_id == 9 else "text")
@@ -41,7 +46,11 @@ class Admin:
     def __init__(self):
         self.skill = AwinAffiliateSkill()
         self.ctx = SimpleNamespace(
-            guild_id=1, storage=Storage(), audit=Audit(), discord=Discord()
+            guild_id=1,
+            storage=Storage(),
+            audit=Audit(),
+            scheduler=Scheduler(),
+            discord=Discord(),
         )
 
     def __getattr__(self, action):

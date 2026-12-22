@@ -939,14 +939,17 @@ class AwinAffiliateSkill(CategoryManagement):
         if setup["connected"] and setup["publisherSelected"]:
             await self._sync_offers(ctx)
 
-    async def _manage_offers_sync(self, ctx, payload: Mapping[str, Any]) -> Mapping[str, Any]:
-        result = await self._sync_offers(ctx)
+    async def _keep_offers_refreshed(self, ctx) -> None:
         await ctx.scheduler.upsert_job(
             key=OFFER_SYNC_JOB_KEY,
             handler_id=OFFER_SYNC_HANDLER_ID,
             schedule={"type": "interval", "seconds": OFFER_SYNC_INTERVAL_SECONDS},
             payload={},
         )
+
+    async def _manage_offers_sync(self, ctx, payload: Mapping[str, Any]) -> Mapping[str, Any]:
+        result = await self._sync_offers(ctx)
+        await self._keep_offers_refreshed(ctx)
         return {"sync": result}
 
     async def _manage_offers_list(self, ctx, payload: Mapping[str, Any]) -> Mapping[str, Any]:

@@ -40,6 +40,14 @@ The offers themselves are stored under `offers.v1:<slot>:<number>`, because the 
 
 Ids of the offer categories. Each category is stored under `categories.v1:<category-id>`.
 
+### `offer-posts.v1`
+
+Posted offers and the latest run of each category under `offer-posts.v1:<category-id>`. Maximum 600 records; only offers that Awin no longer lists are dropped. The record stays when a category is deleted. This prevents double posts after a restart.
+
+### `category-history.v1`
+
+Bounded recent category posts and failures. Maximum retained entries: 100.
+
 ## Secret key
 
 ### `awin-access-token.v1`
@@ -65,6 +73,13 @@ Offer refresh:
 ```text
 handler: awin-affiliate.offers.sync.v1
 job key: offers:sync
+```
+
+Offer categories:
+
+```text
+handler: awin-affiliate.category.execute.v1
+job key: category:<category-id>
 ```
 
 The Skill does not run a private scheduler loop.
@@ -124,6 +139,10 @@ The Skill does not run a private scheduler loop.
 - `awin-affiliate.categories.delete.v1`
 - `awin-affiliate.categories.export.v1`
 - `awin-affiliate.categories.import.v1`
+- `awin-affiliate.categories.preview-next.v1`
+- `awin-affiliate.categories.set-active.v1`
+- `awin-affiliate.categories.run-now.v1`
+- `awin-affiliate.categories.history.v1`
 
 ### Diagnostics
 
