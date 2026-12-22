@@ -14,6 +14,8 @@ MAX_OFFER_PAGES = 20
 OFFER_TIMEOUT_SECONDS = 30.0
 # Awin allows 20 calls per minute and user.
 SECONDS_BETWEEN_OFFER_PAGES = 3.5
+# The host stops a management call after 30 seconds, so the usual listing must not wait.
+OFFER_PAGES_WITHOUT_WAIT = 10
 
 
 class AwinApiError(ValueError):
@@ -230,7 +232,7 @@ class AwinClient:
         seen: set[str] = set()
         skipped = 0
         for page in range(1, MAX_OFFER_PAGES + 1):
-            if page > 1:
+            if page > OFFER_PAGES_WITHOUT_WAIT:
                 await self._sleep(SECONDS_BETWEEN_OFFER_PAGES)
             rows = await self._offer_page(token, publisher, filters, page)
             page_ids = {_text(row.get("promotionId")) or "" for row in rows}
