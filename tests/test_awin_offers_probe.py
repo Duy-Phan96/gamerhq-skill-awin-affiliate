@@ -7,7 +7,9 @@ from tools.awin_offers_probe import (
     AwinProbe,
     HttpResult,
     ProbeError,
+    ask_token,
     choose_account,
+    clean_token,
     render_report,
     suggest_category,
     summarize,
@@ -102,6 +104,25 @@ def test_invalid_token_is_rejected_without_a_call_or_echo(token):
 
     assert awin.calls == []
     assert not token.strip() or token not in str(error.value)
+
+
+def test_token_prompt_explains_ctrl_v_and_asks_again(capsys):
+    answers = iter(["\x16", "", "\x16abc-123-def\u200b"])
+
+    assert ask_token(ask=lambda _: next(answers)) == "abc-123-def"
+    assert "right-click" in capsys.readouterr().err
+
+
+def test_token_prompt_stops_after_three_attempts():
+    answers = iter(["\x16"] * 3)
+
+    with pytest.raises(ProbeError, match="Ctrl\\+V"):
+        ask_token(ask=lambda _: next(answers))
+    assert next(answers, None) is None
+
+
+def test_token_with_hyphens_is_accepted():
+    assert clean_token(" 1a2b-3c4d-5e6f ") == "1a2b-3c4d-5e6f"
 
 
 def test_redirects_are_not_followed():

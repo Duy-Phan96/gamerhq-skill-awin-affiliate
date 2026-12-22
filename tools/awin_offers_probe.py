@@ -31,6 +31,10 @@ PAGE_SIZE = 200
 MAX_PAGES = 50
 HOST_BODY_LIMIT_BYTES = 2 * 1024 * 1024
 SAMPLE_TITLE_LENGTH = 80
+TOKEN_ATTEMPTS = 3
+CTRL_V = "\x16"
+# Ctrl+V, zero-width characters and the byte order mark can come along when copying.
+INVISIBLE_CHARACTERS = dict.fromkeys(map(ord, CTRL_V + "\u200b\u200c\u200d\u2060\ufeff"))
 
 # Suggestions only. The owner assigns the real categories later.
 CATEGORY_KEYWORDS = (
@@ -83,13 +87,31 @@ def urllib_transport(
 
 
 def clean_token(value: str) -> str:
-    token = value.strip()
+    # Ctrl+V at a hidden Windows prompt types this character instead of pasting.
+    pasted_with_ctrl_v = CTRL_V in value
+    token = value.translate(INVISIBLE_CHARACTERS).strip()
+    if not token and pasted_with_ctrl_v:
+        raise ProbeError("Ctrl+V does not work here. Paste the token with a right-click.")
     if not token:
         raise ProbeError("No token was entered.")
     # An invalid header value would otherwise be echoed in Python's own error.
     if not all("!" <= char <= "~" for char in token):
-        raise ProbeError("The token contains spaces or unusual characters. Copy it again.")
+        raise ProbeError(
+            "The token contains spaces or unusual characters. Hyphens are fine. "
+            "Copy only the token and paste it with a right-click."
+        )
     return token
+
+
+def ask_token(*, ask: Callable[[str], str] = getpass.getpass) -> str:
+    for attempts_left in reversed(range(TOKEN_ATTEMPTS)):
+        try:
+            return clean_token(ask("Awin token (paste with a right-click, input stays hidden): "))
+        except ProbeError as exc:
+            if not attempts_left:
+                raise
+            print(f"{exc} Please try again.", file=sys.stderr)
+    raise AssertionError("unreachable")
 
 
 class AwinProbe:
@@ -318,7 +340,7 @@ def main() -> int:
     try:
         if not sys.stdin.isatty():
             raise ProbeError("Run this in a terminal so that the token stays hidden.")
-        probe = AwinProbe(getpass.getpass("Awin token (input stays hidden): "))
+        probe = AwinProbe(ask_token())
         account = choose_account(probe.accounts())
         print("Reading partners and offers. This takes a few seconds per page.")
         programmes = probe.joined_programmes(account["id"])
