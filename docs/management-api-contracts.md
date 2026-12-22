@@ -1336,7 +1336,9 @@ Import one offer category file as a paused category. A category with the same `i
 
 **Request:** `{"file": <file object from the export>}`
 
-**Response:** `{"category": <category>, "created": false}`
+**Response:** `{"imported": true, "category": <category>, "created": false}`
+
+An invalid file stores nothing and returns a safe text for the person who edited it, for example `{"imported": false, "error": "Partner 10 is listed twice."}`.
 
 **Validation:** the whole file is checked before anything is stored. Another format or version, unknown fields and invalid values are rejected. Settings that are left out get their default.
 

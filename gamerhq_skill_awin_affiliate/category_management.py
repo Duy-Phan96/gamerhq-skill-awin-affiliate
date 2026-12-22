@@ -86,7 +86,11 @@ class CategoryManagement:
         return {"fileName": f"{category.id}.json", "file": export_file(category)}
 
     async def _manage_categories_import(self, ctx, payload: Mapping[str, Any]) -> Mapping[str, Any]:
-        imported = parse_file(payload.get("file"))
+        try:
+            imported = parse_file(payload.get("file"))
+        except ValueError as exc:
+            # The host hides the text of an exception. Whoever edited the file needs it.
+            return {"imported": False, "error": str(exc)}
         async with self._category_lock(ctx.guild_id):
             store = CategoryStore(ctx)
             current = await store.get(imported.id) if imported.id in await store.ids() else None
@@ -100,7 +104,7 @@ class CategoryManagement:
             target=category.id,
             metadata={"partners": len(category.partners), "created": current is None},
         )
-        return {"category": category.to_dict(), "created": current is None}
+        return {"imported": True, "category": category.to_dict(), "created": current is None}
 
     async def _store_category(
         self, ctx, store: CategoryStore, current: Category | None, category: Category
