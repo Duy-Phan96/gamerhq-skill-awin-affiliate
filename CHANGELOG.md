@@ -8,6 +8,7 @@ The project follows semantic versioning while pre-1.0 contracts are still being 
 
 ### Added
 
+- Added an Awin Offers API client with paging, call pacing, header-only authentication and a normalized `Offer` model. It is not connected to a Management API yet.
 - Added `tools/awin_offers_probe.py`, a local read-only check of which joined partners supply offers and vouchers.
 - Added a complete host-neutral Management API contract reference with request fields, response shapes, side effects, validation behavior and compatibility notes for every manifest-declared contract.
 - Added a regression test that keeps the documented Management contract inventory synchronized with the executable manifest.
