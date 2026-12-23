@@ -89,7 +89,7 @@ def test_preview_does_not_send_and_confirm_uses_same_creative():
         assert ctx.discord.sent == []
         assert preview["preview"]["selection"]["creativeId"] == "a"
         assert preview["confirmPayload"]["creativeId"] == "a"
-        assert "Werbung · Affiliate-Link" in preview["preview"]["content"]
+        assert "Ad · Affiliate link" in preview["preview"]["content"]
 
         result = await skill._manage_post_send(ctx, preview["confirmPayload"])
 
@@ -100,7 +100,7 @@ def test_preview_does_not_send_and_confirm_uses_same_creative():
         assert sent["embed"]["title"] == "Featured deal"
         assert sent["link_buttons"][0]["label"] == "View offer"
         assert sent["link_buttons"][0]["url"].endswith("s=a")
-        assert "Werbung · Affiliate-Link" in sent["content"]
+        assert "Ad · Affiliate link" in sent["content"]
 
     asyncio.run(run())
 

@@ -4,6 +4,7 @@ from dataclasses import replace
 from typing import Any, Iterable
 
 from .models import Creative, CreativeState
+from .posting import DEFAULT_DISCLOSURE, DEFAULT_SUPPORTING_TEXT
 
 MAX_PAGE_SIZE = 25
 MAX_BULK_IDS = 100
@@ -97,8 +98,8 @@ def management_view(creative: Creative) -> dict[str, Any]:
 def preview_view(
     creative: Creative,
     *,
-    disclosure: str = "Werbung · Affiliate-Link",
-    supporting_text: str = "Mit Nutzung des Links unterstützt ihr den Server.",
+    disclosure: str = DEFAULT_DISCLOSURE,
+    supporting_text: str = DEFAULT_SUPPORTING_TEXT,
 ) -> dict[str, Any]:
     return {
         "creative": management_view(creative),

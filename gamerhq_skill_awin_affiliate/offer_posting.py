@@ -3,10 +3,8 @@ from __future__ import annotations
 from typing import Any
 
 from .offers import Offer
+from .posting import DEFAULT_DISCLOSURE, DEFAULT_SUPPORTING_TEXT
 
-# German and English, because both kinds of readers must recognize the advertising.
-OFFER_DISCLOSURE = "Werbung / Ad · Affiliate link"
-OFFER_SUPPORTING_TEXT = "Using this link supports the server."
 _MAX_TITLE = 256
 _MAX_DESCRIPTION = 1500
 _MAX_TERMS = 1000
@@ -44,7 +42,7 @@ def render_offer(offer: Offer) -> dict[str, Any]:
     if offer.description and offer.description != offer.title:
         embed["description"] = _shorten(offer.description, _MAX_DESCRIPTION)
     return {
-        "content": f"**{OFFER_DISCLOSURE}**\n{OFFER_SUPPORTING_TEXT}",
+        "content": f"**{DEFAULT_DISCLOSURE}**\n{DEFAULT_SUPPORTING_TEXT}",
         "embed": embed,
         "linkButtons": ({"label": "View offer", "url": offer.tracking_url},),
     }

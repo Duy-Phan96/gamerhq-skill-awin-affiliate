@@ -32,6 +32,7 @@ The project follows semantic versioning while pre-1.0 contracts are still being 
 
 ### Changed
 
+- Banner posts, campaigns and previews now use the English disclosure `Ad · Affiliate link`, the same as offer posts.
 - Added the owner-approved offer, category and automatic-posting milestones before 1.0 to the roadmap.
 - Expanded the live-acceptance runbook with evidence-handling rules, failure classification and explicit links to the Management contract candidate, release process and decision gates.
 - Expanded the release checklist to include Python 3.13, built wheel/source distribution, concurrency/contract checks, live-acceptance evidence and owner publication decisions.
