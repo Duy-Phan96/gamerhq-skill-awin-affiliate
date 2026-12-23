@@ -272,13 +272,21 @@ Status: In progress. Categories, JSON import/export and automatic posting are im
 - channel, interval, daily limit, regions and vouchers-only setting per category;
 - duplicate protection that survives a restart;
 - preview, pause and resume, reusing the existing scheduler, locking and history patterns;
-- GamerHQ menu handoff.
+- GamerHQ menu handoff, described in [the handoff document](handoffs/gamerhq-offers-and-categories.md).
+
+### Idea — Shop Country Notes
+
+Status: Requested by the owner on 2026-12-23, not started
+
+- mark offers of German shops with a short English note in the post;
+- later show the country with a flag;
+- use only the partner group or region that Awin supplies.
 
 ### Concept — Product Feeds
 
 Status: Concept only
 
-Check whether Awin product feeds supply real price reductions. The host accepts only UTF-8 responses up to 2 MiB, so large or compressed feeds probably need a GamerHQ handoff.
+Awin product feeds can contain real price reductions, but the values are optional and large feeds exceed the host limit of 2 MiB. See [the concept](product-feeds-concept.md) for the findings and the next check.
 
 ## Planned stable release
 
