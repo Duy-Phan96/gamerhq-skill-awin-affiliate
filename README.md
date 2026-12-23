@@ -81,9 +81,9 @@ See [Project status and roadmap](docs/project-status.md) for the verified curren
 
 Affiliate posts default to a visible disclosure:
 
-`Werbung · Affiliate-Link`
+`Werbung / Ad · Affiliate link`
 
-Supporting copy such as `Mit Nutzung des Links unterstützt ihr den Server.` is additional context and does not replace the disclosure.
+Supporting copy such as `Using this link supports the server.` is additional context and does not replace the disclosure.
 
 ## Setup flow
 

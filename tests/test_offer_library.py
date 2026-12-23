@@ -14,8 +14,9 @@ from gamerhq_skill_awin_affiliate.offer_library import (
     OfferLibrary,
     offer_page,
 )
-from gamerhq_skill_awin_affiliate.offer_posting import OFFER_DISCLOSURE, render_offer
+from gamerhq_skill_awin_affiliate.offer_posting import render_offer
 from gamerhq_skill_awin_affiliate.offers import Offer, OfferType
+from gamerhq_skill_awin_affiliate.posting import DEFAULT_DISCLOSURE
 from gamerhq_skill_awin_affiliate.setup import ACCESS_TOKEN_SECRET, SETTINGS_KEY
 
 TOKEN = "fake-token-for-tests"
@@ -278,7 +279,7 @@ def test_rendered_offer_shows_disclosure_and_only_supplied_facts():
     ]
     assert minimal["embed"] == {"title": "Sale", "fields": []}
     for rendered in (full, minimal):
-        assert OFFER_DISCLOSURE in rendered["content"]
+        assert DEFAULT_DISCLOSURE in rendered["content"]
         assert rendered["linkButtons"][0]["label"] == "View offer"
 
 

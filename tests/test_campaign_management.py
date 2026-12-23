@@ -156,7 +156,7 @@ def test_campaign_run_now_sends_and_advances_sequential_rotation():
 
         assert [first["creativeId"], second["creativeId"]] == ["a", "b"]
         assert len(ctx.discord.sent) == 2
-        assert "Werbung · Affiliate-Link" in ctx.discord.sent[0]["content"]
+        assert "Werbung / Ad · Affiliate link" in ctx.discord.sent[0]["content"]
 
     asyncio.run(run())
 

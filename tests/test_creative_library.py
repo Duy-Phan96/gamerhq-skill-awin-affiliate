@@ -63,7 +63,7 @@ def test_list_page_enforces_discord_friendly_page_size():
 def test_preview_is_discord_native_and_contains_disclosure():
     preview = preview_view(creative("1"))
     assert preview["discordPreview"]["button"]["label"] == "View offer"
-    assert preview["discordPreview"]["disclosure"] == "Werbung · Affiliate-Link"
+    assert preview["discordPreview"]["disclosure"] == "Werbung / Ad · Affiliate link"
     assert preview["creative"]["dimensions"] == "300×250"
 
 

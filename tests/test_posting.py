@@ -45,7 +45,7 @@ def test_next_rotates_after_last_eligible_creative():
 
 def test_render_post_always_contains_disclosure_and_https_link_button():
     rendered = render_post(creative("1"), title="Deal", text="Limited offer")
-    assert "Werbung · Affiliate-Link" in rendered["content"]
+    assert "Werbung / Ad · Affiliate link" in rendered["content"]
     assert rendered["embed"]["title"] == "Deal"
     assert rendered["embed"]["description"] == "Limited offer"
     assert rendered["linkButtons"][0]["url"].startswith("https://")

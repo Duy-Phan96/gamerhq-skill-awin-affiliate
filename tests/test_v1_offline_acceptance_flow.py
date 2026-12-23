@@ -203,7 +203,7 @@ def test_complete_v1_management_flow_survives_skill_reinstantiation():
         )
         assert ctx.discord.sent == []
         assert preview["confirmPayload"]["creativeId"] == creative_id
-        assert "Werbung · Affiliate-Link" in preview["preview"]["content"]
+        assert "Werbung / Ad · Affiliate link" in preview["preview"]["content"]
 
         sent = await skill._manage_post_send(ctx, preview["confirmPayload"])
         assert sent["sent"] is True
