@@ -52,6 +52,29 @@ The Skill normalizes returned programme metadata but does not currently treat th
 
 Awin documents a general API throttling limit of 20 calls per minute per user. Interactive setup and advertiser discovery should therefore avoid unnecessary repeated calls.
 
+## Offers API
+
+Status: planned for 0.10.0 and not used by the Skill yet.
+
+```text
+POST https://api.awin.com/publisher/{publisherId}/promotions
+```
+
+Reference: https://help.awin.com/apidocs/promotions
+
+The Awin documentation is inconsistent about authentication. The endpoint reference marks an `accessToken` query parameter as required, while the general authentication page describes only the Bearer header. This project uses the header alone, because a token in a URL can end up in logs. A real run of the probe on 2026-12-22 confirmed that the Offers API accepts the header alone.
+
+### Offers probe
+
+`tools/awin_offers_probe.py` lists the joined partners with their active offers, vouchers, regions, Awin sector and a category idea. It is read-only and needs only Python 3.12 or newer:
+
+```text
+python tools/awin_offers_probe.py
+python tools/awin_offers_probe.py --not-joined
+```
+
+The second command lists gaming, anime and tech programmes with active offers that the publisher has not joined yet. On Windows the token is read from the clipboard, elsewhere from a hidden prompt. It is never printed or stored. The report contains partner names, so do not commit it to this public repository.
+
 ## Creative limitation
 
 The current official publisher API documentation exposes accounts, programmes, offers, deeplink/reporting and product-feed capabilities, but this implementation does not yet rely on an official endpoint for the complete image-banner Creative Library.
