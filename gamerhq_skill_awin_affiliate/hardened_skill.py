@@ -250,8 +250,8 @@ class AwinAffiliateSkill(_BaseAwinAffiliateSkill):
 
         campaign = Campaign(
             id=uuid.uuid4().hex,
-            name=str(payload.get("name", "")).strip(),
-            advertiser_id=str(payload.get("advertiserId", "")).strip(),
+            name=str(payload.get("name") or "").strip(),
+            advertiser_id=str(payload.get("advertiserId") or "").strip(),
             channel_id=channel_id,
             selected_creative_ids=selected_ids,
             rotation=str(payload.get("rotation", "shuffle")).strip().lower(),
@@ -301,7 +301,7 @@ class AwinAffiliateSkill(_BaseAwinAffiliateSkill):
         ctx,
         payload: Mapping[str, Any],
     ) -> Mapping[str, Any]:
-        campaign_id = str(payload.get("campaignId", "")).strip()
+        campaign_id = str(payload.get("campaignId") or "").strip()
         active = payload.get("active")
         if not campaign_id or not isinstance(active, bool):
             raise ValueError("campaignId and boolean active are required.")
@@ -334,7 +334,7 @@ class AwinAffiliateSkill(_BaseAwinAffiliateSkill):
         ctx,
         payload: Mapping[str, Any],
     ) -> Mapping[str, Any]:
-        campaign_id = str(payload.get("campaignId", "")).strip()
+        campaign_id = str(payload.get("campaignId") or "").strip()
         if not campaign_id:
             raise ValueError("campaignId is required.")
 
@@ -364,7 +364,7 @@ class AwinAffiliateSkill(_BaseAwinAffiliateSkill):
         ctx,
         payload: Mapping[str, Any],
     ) -> Mapping[str, Any]:
-        campaign_id = str(payload.get("campaignId", "")).strip()
+        campaign_id = str(payload.get("campaignId") or "").strip()
         if not campaign_id:
             raise ValueError("campaignId is required.")
 

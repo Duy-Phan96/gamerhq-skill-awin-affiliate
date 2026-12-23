@@ -25,6 +25,10 @@ The project follows semantic versioning while pre-1.0 contracts are still being 
 - Added the approved MIT `LICENSE` with `Copyright (c) 2026 Duy Phan`.
 - Added `docs/legal-and-distribution.md` and regression tests protecting the approved legal identity and GitHub Release only distribution baseline.
 
+### Fixed
+
+- Fixed Post Now showing "None" as title or text when the host sends an empty form field.
+
 ### Changed
 
 - Added the owner-approved offer, category and automatic-posting milestones before 1.0 to the roadmap.

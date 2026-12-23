@@ -272,8 +272,8 @@ class AwinAffiliateSkill:
         }
 
     async def _manage_list_creatives(self, ctx, payload: Mapping[str, Any]) -> Mapping[str, Any]:
-        advertiser_id = str(payload.get("advertiserId", "")).strip() or None
-        creative_type = str(payload.get("type", "")).strip() or None
+        advertiser_id = str(payload.get("advertiserId") or "").strip() or None
+        creative_type = str(payload.get("type") or "").strip() or None
         enabled_only = payload.get("enabledOnly", False)
         active_only = payload.get("activeOnly", False)
         if not isinstance(enabled_only, bool) or not isinstance(active_only, bool):
@@ -305,11 +305,11 @@ class AwinAffiliateSkill:
         return creative
 
     async def _manage_get_creative(self, ctx, payload: Mapping[str, Any]) -> Mapping[str, Any]:
-        creative = await self._creative_by_id(ctx, str(payload.get("creativeId", "")))
+        creative = await self._creative_by_id(ctx, str(payload.get("creativeId") or ""))
         return {"creative": creative_management_view(creative)}
 
     async def _manage_preview_creative(self, ctx, payload: Mapping[str, Any]) -> Mapping[str, Any]:
-        creative = await self._creative_by_id(ctx, str(payload.get("creativeId", "")))
+        creative = await self._creative_by_id(ctx, str(payload.get("creativeId") or ""))
         return creative_preview_view(creative)
 
     async def _manage_set_creatives_enabled(self, ctx, payload: Mapping[str, Any]) -> Mapping[str, Any]:
@@ -322,7 +322,7 @@ class AwinAffiliateSkill:
         elif isinstance(raw_ids, list):
             creative_ids = raw_ids
         else:
-            single = str(payload.get("creativeId", "")).strip()
+            single = str(payload.get("creativeId") or "").strip()
             creative_ids = [single] if single else []
         if len(creative_ids) > MAX_BULK_IDS:
             raise ValueError(f"At most {MAX_BULK_IDS} creative IDs can be changed at once.")
@@ -346,7 +346,7 @@ class AwinAffiliateSkill:
         return {"updated": len(creative_ids), "changed": changed, "enabled": enabled}
 
     async def _manage_set_advertiser_creatives_enabled(self, ctx, payload: Mapping[str, Any]) -> Mapping[str, Any]:
-        advertiser_id = str(payload.get("advertiserId", "")).strip()
+        advertiser_id = str(payload.get("advertiserId") or "").strip()
         enabled = payload.get("enabled")
         active_only = payload.get("activeOnly", False)
         if not advertiser_id:
@@ -392,7 +392,7 @@ class AwinAffiliateSkill:
 
     async def _manage_import_saved_html(self, ctx, payload: Mapping[str, Any]) -> Mapping[str, Any]:
         html = payload.get("html")
-        complete_advertiser_id = str(payload.get("completeAdvertiserId", "")).strip() or None
+        complete_advertiser_id = str(payload.get("completeAdvertiserId") or "").strip() or None
         snapshots = self._saved_page_source.snapshots(
             str(html) if html is not None else "",
             complete_advertiser_id=complete_advertiser_id,
@@ -436,7 +436,7 @@ class AwinAffiliateSkill:
         return {"setup": await AwinSetupService(ctx).status()}
 
     async def _manage_setup_connect(self, ctx, payload: Mapping[str, Any]) -> Mapping[str, Any]:
-        token = str(payload.get("accessToken", "")).strip()
+        token = str(payload.get("accessToken") or "").strip()
         if not token:
             raise ValueError("accessToken is required.")
         return {"setup": await AwinSetupService(ctx).connect(token=token)}
@@ -446,7 +446,7 @@ class AwinAffiliateSkill:
         return {"accounts": [account.to_dict() for account in accounts]}
 
     async def _manage_setup_select_publisher(self, ctx, payload: Mapping[str, Any]) -> Mapping[str, Any]:
-        publisher_id = str(payload.get("publisherId", "")).strip()
+        publisher_id = str(payload.get("publisherId") or "").strip()
         if not publisher_id:
             raise ValueError("publisherId is required.")
         return await AwinSetupService(ctx).select_publisher(publisher_id=publisher_id)
@@ -467,8 +467,8 @@ class AwinAffiliateSkill:
 
     async def _post_selection(self, ctx, payload: Mapping[str, Any]):
         mode = str(payload.get("selectionMode", "specific")).strip().lower()
-        creative_id = str(payload.get("creativeId", "")).strip() or None
-        advertiser_id = str(payload.get("advertiserId", "")).strip() or None
+        creative_id = str(payload.get("creativeId") or "").strip() or None
+        advertiser_id = str(payload.get("advertiserId") or "").strip() or None
         if mode in {"random", "next"} and advertiser_id is None:
             raise ValueError("advertiserId is required for random or next selection.")
         state = await ctx.storage.get(POST_STATE_KEY)
@@ -502,8 +502,8 @@ class AwinAffiliateSkill:
         selection = await self._post_selection(ctx, payload)
         rendered = render_post(
             selection.creative,
-            title=str(payload.get("title", "")).strip() or None,
-            text=str(payload.get("text", "")).strip() or None,
+            title=str(payload.get("title") or "").strip() or None,
+            text=str(payload.get("text") or "").strip() or None,
         )
         return {
             "preview": {
@@ -515,8 +515,8 @@ class AwinAffiliateSkill:
                 "channelId": channel_id,
                 "creativeId": selection.creative.id,
                 "selectionMode": selection.mode,
-                "title": str(payload.get("title", "")).strip() or None,
-                "text": str(payload.get("text", "")).strip() or None,
+                "title": str(payload.get("title") or "").strip() or None,
+                "text": str(payload.get("text") or "").strip() or None,
             },
         }
 
@@ -526,7 +526,7 @@ class AwinAffiliateSkill:
         except (KeyError, TypeError, ValueError) as exc:
             raise ValueError("channelId is required.") from exc
         channel_id = await self._validated_post_channel(ctx, channel_id)
-        creative_id = str(payload.get("creativeId", "")).strip()
+        creative_id = str(payload.get("creativeId") or "").strip()
         if not creative_id:
             raise ValueError("creativeId is required after preview.")
 
@@ -537,8 +537,8 @@ class AwinAffiliateSkill:
         )
         rendered = render_post(
             selection.creative,
-            title=str(payload.get("title", "")).strip() or None,
-            text=str(payload.get("text", "")).strip() or None,
+            title=str(payload.get("title") or "").strip() or None,
+            text=str(payload.get("text") or "").strip() or None,
         )
         message_id = await ctx.discord.send_message(
             channel_id=channel_id,
@@ -721,8 +721,8 @@ class AwinAffiliateSkill:
             raise ValueError("enabled and avoidImmediateRepeat must be booleans.")
         campaign = Campaign(
             id=uuid.uuid4().hex,
-            name=str(payload.get("name", "")).strip(),
-            advertiser_id=str(payload.get("advertiserId", "")).strip(),
+            name=str(payload.get("name") or "").strip(),
+            advertiser_id=str(payload.get("advertiserId") or "").strip(),
             channel_id=channel_id,
             selected_creative_ids=selected_ids,
             rotation=str(payload.get("rotation", "shuffle")).strip().lower(),
@@ -749,7 +749,7 @@ class AwinAffiliateSkill:
         return {"campaign": campaign_status(campaign, await self.list_creatives(ctx))}
 
     async def _manage_campaign_set_active(self, ctx, payload: Mapping[str, Any]) -> Mapping[str, Any]:
-        campaign_id = str(payload.get("campaignId", "")).strip()
+        campaign_id = str(payload.get("campaignId") or "").strip()
         active = payload.get("active")
         if not campaign_id or not isinstance(active, bool):
             raise ValueError("campaignId and boolean active are required.")
@@ -765,7 +765,7 @@ class AwinAffiliateSkill:
         return {"campaign": campaign_status(campaign, await self.list_creatives(ctx))}
 
     async def _manage_campaign_delete(self, ctx, payload: Mapping[str, Any]) -> Mapping[str, Any]:
-        campaign_id = str(payload.get("campaignId", "")).strip()
+        campaign_id = str(payload.get("campaignId") or "").strip()
         if not campaign_id:
             raise ValueError("campaignId is required.")
         async with self._creative_lock(ctx.guild_id):
@@ -779,13 +779,13 @@ class AwinAffiliateSkill:
         return {"deleted": True, "campaignId": campaign_id}
 
     async def _manage_campaign_run_now(self, ctx, payload: Mapping[str, Any]) -> Mapping[str, Any]:
-        campaign_id = str(payload.get("campaignId", "")).strip()
+        campaign_id = str(payload.get("campaignId") or "").strip()
         if not campaign_id:
             raise ValueError("campaignId is required.")
         return await self._run_campaign(ctx, campaign_id)
 
     async def _manage_campaign_get(self, ctx, payload: Mapping[str, Any]) -> Mapping[str, Any]:
-        campaign_id = str(payload.get("campaignId", "")).strip()
+        campaign_id = str(payload.get("campaignId") or "").strip()
         if not campaign_id:
             raise ValueError("campaignId is required.")
         campaigns = await self._load_campaigns(ctx)
@@ -795,7 +795,7 @@ class AwinAffiliateSkill:
         return {"campaign": campaign_status(campaign, await self.list_creatives(ctx))}
 
     async def _manage_campaign_update(self, ctx, payload: Mapping[str, Any]) -> Mapping[str, Any]:
-        campaign_id = str(payload.get("campaignId", "")).strip()
+        campaign_id = str(payload.get("campaignId") or "").strip()
         if not campaign_id:
             raise ValueError("campaignId is required.")
         async with self._campaign_lock(ctx.guild_id, campaign_id):
@@ -846,7 +846,7 @@ class AwinAffiliateSkill:
         return {"campaign": campaign_status(updated, await self.list_creatives(ctx))}
 
     async def _manage_campaign_preview_next(self, ctx, payload: Mapping[str, Any]) -> Mapping[str, Any]:
-        campaign_id = str(payload.get("campaignId", "")).strip()
+        campaign_id = str(payload.get("campaignId") or "").strip()
         if not campaign_id:
             raise ValueError("campaignId is required.")
         campaigns = await self._load_campaigns(ctx)
@@ -873,7 +873,7 @@ class AwinAffiliateSkill:
         }
 
     async def _manage_campaign_history(self, ctx, payload: Mapping[str, Any]) -> Mapping[str, Any]:
-        campaign_id = str(payload.get("campaignId", "")).strip()
+        campaign_id = str(payload.get("campaignId") or "").strip()
         if not campaign_id:
             raise ValueError("campaignId is required.")
         campaigns = await self._load_campaigns(ctx)
