@@ -6,14 +6,14 @@
 
 | Field | Value |
 |---|---|
-| Date | `2026-10-14` |
+| Date | `started 2026-12-22, continued 2026-12-23` |
 | Tester | `Duy Phan` |
 | Skill version | `0.9.3` |
 | Skill commit | `efdfc37256f69b1f868e6355c0d7906e0f85d078` |
 | Runtime API | `1` |
-| Compatible host/version | `TO BE RECORDED DURING LIVE RUN` |
-| Discord environment | `TO BE RECORDED — isolated test server/channel` |
-| Awin account type | `TO BE RECORDED — test/non-production preferred; no IDs or token` |
+| Compatible host/version | `GamerHQ Staging on the new server, develop; exact host commit TO BE RECORDED` |
+| Discord environment | `GamerHQ Staging Bot; test channel TO BE RECORDED` |
+| Awin account type | `Real publisher account of the owner; no separate test account` |
 | Report status | `IN PROGRESS` |
 
 ### Automated baseline evidence
@@ -35,20 +35,21 @@
 
 - [ ] A dedicated test or non-production Awin token is used where practical.
 - [ ] The token will not be pasted into this report, GitHub, chat, screenshots or logs.
-- [ ] The host encryption key is configured and will not be recorded here.
+- [x] The host encryption key is configured and will not be recorded here.
 - [ ] Testing uses an isolated Discord channel/server where practical.
 - [ ] No production database copy is exposed.
-- [ ] Screenshots and logs are reviewed for secrets before storage or sharing.
+- [x] Screenshots and logs are reviewed for secrets before storage or sharing.
 
 Safe notes:
 
 ```text
-NOT RUN
+The owner enters the token only in the Connect Awin form on Staging. The screenshots received so
+far show no token.
 ```
 
 ## 3. Package identity
 
-**Status:** `NOT RUN`
+**Status:** `IN PROGRESS`
 
 Expected:
 
@@ -60,23 +61,24 @@ Expected:
 Observed:
 
 ```text
-NOT RUN
+Staging shows Awin Affiliate 0.9.3 as Enabled and Running, also after the move to the new server.
+GamerHQ develop pins the reviewed commit. The commit installed on Staging was not read directly.
 ```
 
 Evidence reference:
 
 ```text
-Automated repository baseline is recorded above. Live host identity still needs verification.
+Owner screenshots, 2026-12-22 and 2026-12-23. The host commit still needs verification.
 ```
 
 ## 4. Awin connection and publisher selection
 
-**Status:** `NOT RUN`
+**Status:** `IN PROGRESS`
 
 Checklist:
 
 - [ ] valid token is verified before persistence;
-- [ ] raw token is not returned or rendered;
+- [x] raw token is not returned or rendered;
 - [ ] one publisher auto-selects, or multiple publishers require explicit selection;
 - [ ] selected publisher survives restart;
 - [ ] normal Skill storage contains no token material.
@@ -84,7 +86,8 @@ Checklist:
 Observed safe outcome:
 
 ```text
-NOT RUN
+2026-12-23: Connect Awin reported "Awin connected". The overview shows Connected and the selected
+publisher. No token is visible. Restart and storage checks follow.
 ```
 
 Failure category, when applicable:
@@ -93,16 +96,18 @@ Failure category, when applicable:
 
 ## 5. Advertiser discovery
 
-**Status:** `NOT RUN`
+**Status:** `IN PROGRESS`
 
-- [ ] joined advertisers load successfully;
+- [x] joined advertisers load successfully;
 - [ ] returned names/IDs correspond to the test account;
 - [ ] unauthorized/provider failures are shown safely.
 
 Observed safe outcome:
 
 ```text
-NOT RUN
+2026-12-23: the Joined filter returned 20 active advertisers, 15 listed and "+ 5 more".
+Recently accepted programmes are included. The full list was not compared with the Awin account,
+and no provider failure was tested.
 ```
 
 ## 6. Creative ingestion and authority
@@ -216,7 +221,7 @@ NOT RUN
 
 ## 11. Diagnostics and health
 
-**Status:** `NOT RUN`
+**Status:** `IN PROGRESS`
 
 - [ ] setup/Creative/Campaign/history aggregates are accurate;
 - [ ] raw Awin token is absent;
@@ -228,7 +233,8 @@ NOT RUN
 Observed safe outcome:
 
 ```text
-NOT RUN
+2026-12-23: before the first import the overview shows 0 Creatives, 0 campaigns and 0 history
+entries, as expected. No token is visible. Values after imports and posts follow.
 ```
 
 ## 12. Compatibility review
@@ -259,7 +265,8 @@ NONE IDENTIFIED BEFORE LIVE RUN
 
 | Step | Status | Category | Safe description | Issue/Handoff |
 |---|---|---|---|---|
-| Live acceptance | `NOT RUN` | `ENVIRONMENT` | Real Awin account and isolated compatible host are still required. | `#18` |
+| Live acceptance | `IN PROGRESS` | - | Connection and advertiser list work. Creative import, posts, campaigns and restart follow. | `#18` |
+| Skill availability | `RESOLVED` | `ENVIRONMENT` | On 2026-12-22 the Skill was unavailable because Staging had no Skill encryption key. The owner configured it. | `#18` |
 
 Rules:
 
