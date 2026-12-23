@@ -20,7 +20,8 @@ GamerHQ owns the administration menu and decides which Skill version it installs
 
 REQUESTED OUTCOME:
 Install the released Skill version with offers and categories. Add the menu entries
-"Offers" and "Categories" to the Awin overview, as described below.
+"Offers" and "Categories" to the Awin overview, as described below. Improve the channel
+selection of all Awin menus.
 
 CURRENT CONTRACT / VERSION:
 Runtime API 1, SDK >=0.1,<0.2, Awin Skill 0.9.3. The Management APIs
@@ -77,11 +78,26 @@ COMPATIBILITY / MIGRATION CONSTRAINTS:
 - An outdated preview raises a management conflict. Open a new preview then.
 - Send channel IDs as integers and limit an import file to 256 KiB before parsing.
 
+## Channel selection
+
+Problem from the live test on 2026-12-23: the owner could not select the wanted channel in Post Now. The owner knows the same problem from the Amazon bot and asks for a button to pick the current channel.
+
+- Post Now and campaigns use the channel menu built into Discord, limited to normal text channels. Discord decides which channels it lists, and the menu does not explain why one is missing. Announcement channels never appear. Which of these reasons applied in the live test is not known.
+- GamerHQ already has its own channel list for Recurring Posts (`MessageChannelPicker`) with pages, search and a permission check. The Amazon bot has a similar list and a `Use this channel` button.
+
+Requested for Post Now, banner campaigns and offer categories:
+
+- a `Use this channel` button that selects the channel in which the menu was opened;
+- the same channel list with pages and search as for Recurring Posts, including announcement channels;
+- a clear message if the bot may not view the channel, send messages or embed links there.
+
 ## Acceptance criteria
 
 - A category can be created, previewed, started, paused, exported, imported and deleted from Discord.
 - A new or imported category stays paused until the owner starts it from a preview.
 - The posted message equals the preview and shows `Werbung / Ad · Affiliate link`.
+- The current channel can be selected with one click in Post Now, campaigns and categories.
+- A channel that is missing from the first page can be found by search.
 - After a bot restart the category continues without repeating a post.
 - An invalid import file changes nothing and shows the `error` text of the Skill.
 - The Awin token appears in no message, log or export.
