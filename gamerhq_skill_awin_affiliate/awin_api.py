@@ -1,10 +1,21 @@
 from __future__ import annotations
 
+import asyncio
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from typing import Any, Mapping
 
+from .offers import Offer, OfferType, parse_offer
 
 AWIN_API_BASE = "https://api.awin.com"
+# A full page stays well below the 2 MiB response limit of the host.
+OFFER_PAGE_SIZE = 100
+MAX_OFFER_PAGES = 20
+OFFER_TIMEOUT_SECONDS = 30.0
+# Awin allows 20 calls per minute and user.
+SECONDS_BETWEEN_OFFER_PAGES = 3.5
+# The host stops a management call after 30 seconds, so the usual listing must not wait.
+OFFER_PAGES_WITHOUT_WAIT = 10
 
 
 class AwinApiError(ValueError):
@@ -53,6 +64,14 @@ class AwinProgramme:
         }
 
 
+@dataclass(frozen=True, slots=True)
+class AwinOfferResult:
+    """Complete offer listing. ``skipped`` counts rows that could not be used."""
+
+    offers: tuple[Offer, ...]
+    skipped: int
+
+
 def _text(value: Any) -> str | None:
     if value is None:
         return None
@@ -82,8 +101,9 @@ def _objects(payload: Any, *, label: str) -> list[Mapping[str, Any]]:
 
 
 class AwinClient:
-    def __init__(self, http) -> None:
+    def __init__(self, http, *, sleep: Callable[[float], Awaitable[None]] = asyncio.sleep) -> None:
         self.http = http
+        self._sleep = sleep
 
     @staticmethod
     def _headers(token: str) -> dict[str, str]:
@@ -183,3 +203,76 @@ class AwinClient:
                 )
             )
         return result
+
+    async def offers(
+        self,
+        *,
+        token: str,
+        publisher_id: str,
+        offer_type: OfferType | None = None,
+        region_codes: tuple[str, ...] = (),
+    ) -> AwinOfferResult:
+        """Load all active offers of joined advertisers.
+
+        Fails instead of returning a partial listing, because callers treat an
+        offer that is absent from the result as no longer available.
+        """
+        publisher = str(publisher_id).strip()
+        if not publisher:
+            raise AwinApiError("A publisher account must be selected first.")
+        filters: dict[str, Any] = {
+            "membership": "joined",
+            "status": "active",
+            "type": offer_type.value if offer_type else "all",
+        }
+        if region_codes:
+            filters["regionCodes"] = list(region_codes)
+
+        offers: dict[str, Offer] = {}
+        seen: set[str] = set()
+        skipped = 0
+        for page in range(1, MAX_OFFER_PAGES + 1):
+            if page > OFFER_PAGES_WITHOUT_WAIT:
+                await self._sleep(SECONDS_BETWEEN_OFFER_PAGES)
+            rows = await self._offer_page(token, publisher, filters, page)
+            page_ids = {_text(row.get("promotionId")) or "" for row in rows}
+            if rows and page_ids <= seen:
+                raise AwinApiError("Awin repeated an offer page. The listing is incomplete.")
+            seen |= page_ids
+            for row in rows:
+                try:
+                    offer = parse_offer(row)
+                except ValueError:
+                    skipped += 1
+                    continue
+                offers[offer.id] = offer
+            if len(rows) < OFFER_PAGE_SIZE:
+                return AwinOfferResult(tuple(offers.values()), skipped)
+        raise AwinApiError("Awin returned too many offer pages. The listing is incomplete.")
+
+    async def _offer_page(
+        self,
+        token: str,
+        publisher: str,
+        filters: Mapping[str, Any],
+        page: int,
+    ) -> list[Mapping[str, Any]]:
+        response = await self.http.request(
+            method="POST",
+            url=f"{AWIN_API_BASE}/publisher/{publisher}/promotions",
+            headers=self._headers(token),
+            json_body={
+                "filters": dict(filters),
+                "pagination": {"page": page, "pageSize": OFFER_PAGE_SIZE},
+            },
+            timeout_seconds=OFFER_TIMEOUT_SECONDS,
+        )
+        self._raise_for_status(response.status)
+        try:
+            payload = response.json()
+        except (TypeError, ValueError) as exc:
+            raise AwinApiError("Awin returned an invalid offer response.") from exc
+        rows = payload.get("data") if isinstance(payload, Mapping) else payload
+        if not isinstance(rows, list) or any(not isinstance(row, Mapping) for row in rows):
+            raise AwinApiError("Awin returned an unexpected offer response.")
+        return rows

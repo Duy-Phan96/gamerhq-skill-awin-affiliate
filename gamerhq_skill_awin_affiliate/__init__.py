@@ -1,11 +1,12 @@
 from dataclasses import replace as _replace
 
 from ._version import __version__
-from .awin_api import AwinAccount, AwinApiError, AwinClient, AwinProgramme
+from .awin_api import AwinAccount, AwinApiError, AwinClient, AwinOfferResult, AwinProgramme
 from .creative_sources import CreativeSnapshot, CreativeSource, CreativeSourceAuthority
 from .hardened_skill import AwinAffiliateSkill as _HardenedAwinAffiliateSkill
 from .imports import AwinHtmlCreativeSource, AwinSavedPageCreativeSource, CreativeImportError
 from .models import Creative, CreativeState
+from .offers import Offer, OfferType
 from .sync import CreativeSyncResult, apply_creative_snapshot
 from .skill import (
     ADVERTISERS_LIST_API,
@@ -74,6 +75,7 @@ __all__ = [
     "AwinAffiliateSkill",
     "AwinApiError",
     "AwinClient",
+    "AwinOfferResult",
     "AwinProgramme",
     "AwinHtmlCreativeSource",
     "AwinSavedPageCreativeSource",
@@ -84,6 +86,8 @@ __all__ = [
     "CreativeSyncResult",
     "CreativeImportError",
     "CreativeState",
+    "Offer",
+    "OfferType",
     "apply_creative_snapshot",
     "DESCRIBE_API",
     "DIAGNOSTICS_API",

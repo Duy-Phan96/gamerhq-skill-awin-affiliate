@@ -54,7 +54,7 @@ Awin documents a general API throttling limit of 20 calls per minute per user. I
 
 ## Offers API
 
-Status: planned for 0.10.0 and not used by the Skill yet.
+Status: the client is implemented for 0.10.0. No Management API or scheduled job uses it yet.
 
 ```text
 POST https://api.awin.com/publisher/{publisherId}/promotions
@@ -63,6 +63,16 @@ POST https://api.awin.com/publisher/{publisherId}/promotions
 Reference: https://help.awin.com/apidocs/promotions
 
 The Awin documentation is inconsistent about authentication. The endpoint reference marks an `accessToken` query parameter as required, while the general authentication page describes only the Bearer header. This project uses the header alone, because a token in a URL can end up in logs. A real run of the probe on 2026-12-22 confirmed that the Offers API accepts the header alone.
+
+### Offer client
+
+`AwinClient.offers` loads the active offers of joined advertisers and normalizes them into the `Offer` model.
+
+- It requests 100 offers per page and waits 3.5 seconds before each page after the tenth to respect the limit of 20 calls per minute. The first 1000 offers load without waiting, because the host stops a management call after 30 seconds.
+- It fails instead of returning a partial listing. A missing offer can therefore be treated as no longer available.
+- A row without a usable title, date, advertiser or HTTPS tracking link is skipped and counted.
+- Titles, descriptions, terms and voucher codes come from Awin. HTML tags are removed and very long text is shortened with an ellipsis. A voucher code is never shortened.
+- `Offer.is_live` must be checked directly before posting, so that an expired offer is not posted.
 
 ### Offers probe
 

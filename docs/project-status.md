@@ -258,7 +258,7 @@ The probe is a local read-only tool. It is not part of the installed Skill and c
 
 ### Milestone — 0.10.0 Awin Offers
 
-Status: Planned
+Status: In progress. The API client is implemented; storage, refresh and Management APIs follow.
 
 - Offers API client with paging, rate limiting and header-only authentication, which the probe confirmed on 2026-12-22;
 - normalized offer storage with scheduled refresh and expiry handling;
