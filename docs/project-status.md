@@ -274,6 +274,14 @@ Status: In progress. Categories, JSON import/export and automatic posting are im
 - preview, pause and resume, reusing the existing scheduler, locking and history patterns;
 - GamerHQ menu handoff, described in [the handoff document](handoffs/gamerhq-offers-and-categories.md).
 
+### Idea — Shop Country Notes
+
+Status: Requested by the owner on 2026-12-23, not started
+
+- mark offers of German shops with a short English note in the post;
+- later show the country with a flag;
+- use only the partner group or region that Awin supplies.
+
 ### Concept — Product Feeds
 
 Status: Concept only
