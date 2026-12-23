@@ -1,12 +1,12 @@
 # Project status and roadmap
 
-Last reviewed: 2026-10-12
+Last reviewed: 2026-12-22
 
 Repository: `Duy-Phan96/gamerhq-skill-awin-affiliate`
 
 ## Executive status
 
-Awin Affiliate is a feature-complete engineering beta approaching 1.0.
+Awin Affiliate is an engineering beta. The banner workflow is feature-complete. Offers and vouchers are the approved next feature and come before 1.0.
 
 Current package version: `0.9.3`
 
@@ -225,6 +225,61 @@ Recommended before the final 1.0 release PR:
 
 The connected repository automation cannot safely change repository-administration rules. The owner must enable the rule or record an explicit temporary exception before the final 1.0 release PR.
 
+### Decision — Offers and vouchers before 1.0
+
+Status: Approved by the owner on 2026-12-22
+
+The Skill will fetch current offers and vouchers of joined Awin partners and post them to Discord by category. This replaces the earlier plan to add no provider capability before 1.0.
+
+Boundaries:
+
+- use the official Awin Offers API only, without scraping;
+- show only prices, discounts and codes that Awin supplies;
+- never post an expired offer, and never post the same offer twice in a category;
+- Skill-owned post text is in English and every post carries a visible advertising disclosure;
+- categories are international by default, and partners can also be grouped as German or international;
+- new categories start paused and with a preview;
+- existing storage keys and Management APIs stay compatible, with additions only;
+- Amazon offers do not belong to this Skill;
+- GamerHQ menu and version changes are described in a handoff.
+
+## Planned offer milestones
+
+### Milestone — Offer Discovery
+
+Status: In progress
+
+- run the Issue #18 live acceptance against 0.9.3 on the staging server;
+- run `tools/awin_offers_probe.py` to see which joined partners supply offers;
+- join more matching programmes if too few partners supply offers;
+- choose the categories from that result.
+
+The probe is a local read-only tool. It is not part of the installed Skill and changes no public contract.
+
+### Milestone — 0.10.0 Awin Offers
+
+Status: Planned
+
+- Offers API client with paging, rate limiting and header-only authentication, which the probe confirmed on 2026-12-22;
+- normalized offer storage with scheduled refresh and expiry handling;
+- additive Management APIs to refresh, list and preview offers.
+
+### Milestone — 0.11.0 Categories and Automatic Posting
+
+Status: Planned
+
+- one or more categories per partner, with versioned and validated JSON import/export;
+- channel, interval, daily limit, regions and vouchers-only setting per category;
+- duplicate protection that survives a restart;
+- preview, pause and resume, reusing the existing scheduler, locking and history patterns;
+- GamerHQ menu handoff.
+
+### Concept — Product Feeds
+
+Status: Concept only
+
+Check whether Awin product feeds supply real price reductions. The host accepts only UTF-8 responses up to 2 MiB, so large or compressed feeds probably need a GamerHQ handoff.
+
 ## Planned stable release
 
 ### Milestone — 1.0.0 Stable Public Contract
@@ -234,6 +289,7 @@ Status: Planned
 Entry criteria:
 
 - live acceptance report is `PASS`;
+- the offer milestones are complete and covered by an additional live acceptance run;
 - the documented Management API compatibility candidate is accepted as the stable V1 baseline;
 - storage, secret and scheduler identities are accepted as the stable V1 baseline;
 - approved MIT/Duy Phan/GitHub Release only baseline remains implemented;
@@ -262,14 +318,16 @@ Release procedure:
 ### P1
 
 1. Execute Issue #18 live acceptance and complete the report template.
-2. Confirm or explicitly amend the documented 1.0 Management API baseline using live evidence.
-3. Resolve Issue #33 by enabling branch protection or recording an explicit temporary owner exception.
-4. Prepare the 1.0.0 release PR, tag, notes and GitHub Release artifacts after all entry gates pass.
+2. Run the offers probe and choose the categories.
+3. Deliver 0.10.0 Awin Offers, then 0.11.0 Categories and Automatic Posting.
+4. Confirm or explicitly amend the documented 1.0 Management API baseline using live evidence.
+5. Resolve Issue #33 by enabling branch protection or recording an explicit temporary owner exception.
+6. Prepare the 1.0.0 release PR, tag, notes and GitHub Release artifacts after all entry gates pass.
 
 ### P2
 
-5. Refactor the large Management orchestrator only after the 1.0 compatibility baseline is stable.
-6. Add further provider capabilities only after real adoption evidence and a supported Awin surface exist.
+7. Refactor the large Management orchestrator only after the 1.0 compatibility baseline is stable.
+8. Add provider capabilities beyond the approved offer milestones only after real adoption evidence and a supported Awin surface exist.
 
 ### Completed repository-governance work
 
@@ -283,7 +341,7 @@ Release procedure:
 ### Explicitly postponed
 
 - PyPI publication;
-- product feeds;
+- building product feeds, apart from the approved concept;
 - conversion/click analytics;
 - AI-generated affiliate copy;
 - additional affiliate networks;
