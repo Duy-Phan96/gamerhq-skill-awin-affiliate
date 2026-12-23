@@ -112,9 +112,9 @@ and no provider failure was tested.
 
 ## 6. Creative ingestion and authority
 
-**Status:** `NOT RUN`
+**Status:** `IN PROGRESS`
 
-- [ ] a known Awin image Creative imports successfully;
+- [x] a known Awin image Creative imports successfully;
 - [ ] tracking and image URLs are HTTPS;
 - [ ] stable publisher/advertiser/Creative IDs are normalized;
 - [ ] duplicate HTML rows are deduplicated;
@@ -124,20 +124,22 @@ and no provider failure was tested.
 
 Import path used:
 
-`NOT SELECTED`
+`Import Saved HTML with one copied banner snippet`
 
 Observed safe outcome:
 
 ```text
-NOT RUN
+2026-12-23: one image banner of EXG Pro imported. Result: Groups 1, Found 1, New 1, Updated 0,
+Missing 0, Restored 0. The import used no complete advertiser ID. Duplicate rows and authoritative
+missing detection were not tested live.
 ```
 
 ## 7. Creative Library
 
-**Status:** `NOT RUN`
+**Status:** `IN PROGRESS`
 
 - [ ] list and pagination work;
-- [ ] detail/preview show the expected Creative;
+- [x] detail/preview show the expected Creative;
 - [ ] dimensions and state are sensible;
 - [ ] disable removes the Creative from eligibility;
 - [ ] enable restores eligibility for an ACTIVE/NEW Creative.
@@ -145,7 +147,11 @@ NOT RUN
 Observed safe outcome:
 
 ```text
-NOT RUN
+2026-12-23: the detail view shows the advertiser, state NEW, Enabled and the source
+saved_my_creative_html. Dimensions are Unknown; whether the snippet contained width and height was
+not checked. The preview shows the image and the disclosure.
+Finding: the disclosure is fixed German text, but the owner wants English post texts. This needs a
+separate Skill change. Pagination, disable and enable follow.
 ```
 
 ## 8. Post Now preview and confirmation
@@ -265,8 +271,9 @@ NONE IDENTIFIED BEFORE LIVE RUN
 
 | Step | Status | Category | Safe description | Issue/Handoff |
 |---|---|---|---|---|
-| Live acceptance | `IN PROGRESS` | - | Connection and advertiser list work. Creative import, posts, campaigns and restart follow. | `#18` |
+| Live acceptance | `IN PROGRESS` | - | Connection, advertiser list, import and preview work. Posts, campaigns and restart follow. | `#18` |
 | Skill availability | `RESOLVED` | `ENVIRONMENT` | On 2026-12-22 the Skill was unavailable because Staging had no Skill encryption key. The owner configured it. | `#18` |
+| Disclosure language | `OPEN` | `SKILL` | Banner posts use a fixed German disclosure. The owner asked for English post texts. | `#18` |
 
 Rules:
 
