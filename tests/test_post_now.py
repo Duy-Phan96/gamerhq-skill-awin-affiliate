@@ -105,6 +105,24 @@ def test_preview_does_not_send_and_confirm_uses_same_creative():
     asyncio.run(run())
 
 
+def test_empty_fields_from_the_host_do_not_appear_as_none():
+    async def run():
+        ctx = Context()
+        seed(ctx, creative("a"))
+        skill = AwinAffiliateSkill()
+        # GamerHQ sends null for a form field that was left empty.
+        preview = await skill._manage_post_preview(
+            ctx, {"channelId": 50, "creativeId": "a", "title": None, "text": None}
+        )
+        assert preview["confirmPayload"]["title"] is None
+        assert preview["confirmPayload"]["text"] is None
+
+        await skill._manage_post_send(ctx, preview["confirmPayload"])
+        assert "None" not in str(ctx.discord.sent[0]["embed"])
+
+    asyncio.run(run())
+
+
 def test_next_preview_uses_last_successful_post_per_advertiser():
     async def run():
         ctx = Context()
