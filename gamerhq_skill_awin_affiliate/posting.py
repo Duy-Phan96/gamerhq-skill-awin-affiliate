@@ -8,8 +8,7 @@ from urllib.parse import urlparse
 from .models import Creative, CreativeState
 
 POST_STATE_KEY = "post-state.v1"
-# German and English, because both kinds of readers must recognize the advertising.
-DEFAULT_DISCLOSURE = "Werbung / Ad · Affiliate link"
+DEFAULT_DISCLOSURE = "Ad · Affiliate link"
 DEFAULT_SUPPORTING_TEXT = "Using this link supports the server."
 _ALLOWED_STATES = {CreativeState.ACTIVE, CreativeState.NEW}
 _ALLOWED_MODES = {"specific", "random", "next"}

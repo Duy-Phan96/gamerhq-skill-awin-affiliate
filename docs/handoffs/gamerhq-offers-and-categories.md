@@ -95,7 +95,7 @@ Requested for Post Now, banner campaigns and offer categories:
 
 - A category can be created, previewed, started, paused, exported, imported and deleted from Discord.
 - A new or imported category stays paused until the owner starts it from a preview.
-- The posted message equals the preview and shows `Werbung / Ad · Affiliate link`.
+- The posted message equals the preview and shows `Ad · Affiliate link`.
 - The current channel can be selected with one click in Post Now, campaigns and categories.
 - A channel that is missing from the first page can be found by search.
 - After a bot restart the category continues without repeating a post.

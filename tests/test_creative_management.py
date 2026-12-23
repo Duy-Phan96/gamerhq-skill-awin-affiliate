@@ -74,7 +74,7 @@ def test_management_list_get_preview_and_bulk_toggle():
 
         preview = await skill._manage_preview_creative(ctx, {"creativeId": "1"})
         assert preview["discordPreview"]["button"]["url"].endswith("s=1")
-        assert preview["discordPreview"]["disclosure"] == "Werbung / Ad · Affiliate link"
+        assert preview["discordPreview"]["disclosure"] == "Ad · Affiliate link"
 
         changed = await skill._manage_set_creatives_enabled(
             ctx,

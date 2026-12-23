@@ -396,7 +396,7 @@ Build a host-neutral Discord preview model for one Creative.
       "label": "View offer",
       "url": "https://www.awin1.com/cread.php?..."
     },
-    "disclosure": "Werbung / Ad · Affiliate link",
+    "disclosure": "Ad · Affiliate link",
     "supportingText": "Using this link supports the server."
   }
 }
@@ -621,7 +621,7 @@ Resolve one exact eligible Creative and build a Discord post preview without sen
       "advertiserId": "129591",
       "mode": "specific"
     },
-    "content": "**Werbung / Ad · Affiliate link**\nUsing this link supports the server.",
+    "content": "**Ad · Affiliate link**\nUsing this link supports the server.",
     "embed": {
       "title": "Example offer",
       "image": {"url": "https://www.awin1.com/cshow.php?..."}
@@ -991,7 +991,7 @@ Preview the next eligible Creative without sending or mutating persisted rotatio
   "preview": {
     "creativeId": "creative-a",
     "advertiserId": "129591",
-    "content": "**Werbung / Ad · Affiliate link**\nUsing this link supports the server.",
+    "content": "**Ad · Affiliate link**\nUsing this link supports the server.",
     "embed": {
       "title": "Example Advertiser",
       "image": {"url": "https://www.awin1.com/cshow.php?..."}
@@ -1183,7 +1183,7 @@ Build the Discord post for one offer that is valid right now, without sending it
     "title": "10% off controllers"
   },
   "preview": {
-    "content": "**Werbung / Ad · Affiliate link**\nUsing this link supports the server.",
+    "content": "**Ad · Affiliate link**\nUsing this link supports the server.",
     "embed": {
       "title": "10% off controllers",
       "author": {"name": "Example Advertiser"},
