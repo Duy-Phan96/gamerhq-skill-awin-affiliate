@@ -156,7 +156,7 @@ separate Skill change. Pagination, disable and enable follow.
 
 ## 8. Post Now preview and confirmation
 
-**Status:** `NOT RUN`
+**Status:** `IN PROGRESS`
 
 Selection modes tested:
 
@@ -167,8 +167,8 @@ Selection modes tested:
 Checklist:
 
 - [ ] preview has no send side effect;
-- [ ] disclosure is visible;
-- [ ] image renders correctly;
+- [x] disclosure is visible;
+- [x] image renders correctly;
 - [ ] View offer uses a safe HTTPS URL;
 - [ ] host forwards the returned `confirmPayload` unchanged;
 - [ ] confirmation sends the exact previewed Creative;
@@ -177,7 +177,11 @@ Checklist:
 Observed safe outcome:
 
 ```text
-NOT RUN
+2026-12-23: the preview for the specific Creative shows the disclosure, the entered title, the image
+and the View offer, Confirm Send and Cancel buttons.
+Finding: the text field was empty and the preview shows "None" as the text. Confirm Send would post it.
+Finding: the wanted channel could not be selected in the channel menu.
+The test post was not confirmed yet.
 ```
 
 ## 9. Campaign lifecycle
@@ -273,7 +277,9 @@ NONE IDENTIFIED BEFORE LIVE RUN
 |---|---|---|---|---|
 | Live acceptance | `IN PROGRESS` | - | Connection, advertiser list, import and preview work. Posts, campaigns and restart follow. | `#18` |
 | Skill availability | `RESOLVED` | `ENVIRONMENT` | On 2026-12-22 the Skill was unavailable because Staging had no Skill encryption key. The owner configured it. | `#18` |
-| Disclosure language | `OPEN` | `SKILL` | Banner posts use a fixed German disclosure. The owner asked for English post texts. | `#18` |
+| Disclosure language | `FIX PREPARED` | `SKILL` | Banner posts use a fixed German disclosure. The owner chose "Ad · Affiliate link". | `PR #48` |
+| Empty Post Now fields | `FIX PREPARED` | `SKILL` | An empty title or text appears as "None" in 0.9.3. | `PR #49` |
+| Channel selection | `HANDOFF PREPARED` | `HOST` | The wanted channel was not selectable. The owner asks for a button for the current channel. | `PR #47` |
 
 Rules:
 
